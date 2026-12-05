@@ -45,6 +45,7 @@ import com.opicih.coach.learning.GlossaryGrowth
 import com.opicih.coach.learning.HotelRoleplay
 import com.opicih.coach.learning.HotelStage
 import com.opicih.coach.learning.MasteryRules
+import com.opicih.coach.learning.CorrectionExpressions
 import com.opicih.coach.learning.ScoreKind
 import com.opicih.coach.learning.SpeakingDiagnostic
 import com.opicih.coach.learning.SrsScheduler
@@ -73,6 +74,7 @@ data class AttemptMetrics(
     val coaching: CoachingRecord? = null,
     val diagnostic: DiagnosticReport? = null,
     val guidedRetry: Boolean = false,
+    val usedCorrection: String? = null,
 ) {
     val usableForIndependentAssessment: Boolean get() = !guidedRetry && coaching?.usableForIndependentAssessment != false
 
@@ -227,6 +229,7 @@ class PracticeRepository(private val db: AppDatabase) {
         val speakingReviewId: Long? = null,
         val missionQuestion: String? = null,
         val guidedRetry: Boolean = false,
+        val correctionExpressions: List<String> = emptyList(),
     )
 
     /**
@@ -435,6 +438,7 @@ class PracticeRepository(private val db: AppDatabase) {
                 transfer = transfer,
                 hotelStage = req.hotelStage,
                 guidedRetry = req.guidedRetry,
+                usedCorrection = CorrectionExpressions.matched(req.correctionExpressions, text),
             )
             val speechMs = req.pauses?.speechMs ?: 0L
             val attempt = PracticeAttemptEntity(

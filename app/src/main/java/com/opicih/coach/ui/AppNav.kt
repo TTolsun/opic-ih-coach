@@ -180,6 +180,7 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                     onExams = { nav.navigate("exams") },
                     onDiagnostic = { nav.navigate("diagnostic") { launchSingleTop = true } },
                     onSpeakingReview = { nav.navigate("review/$it") { launchSingleTop = true } },
+                    onCorrection = { nav.navigate("speaking?correction=${android.net.Uri.encode(it)}") },
                     onSpeakMode = { m ->
                         when (m) {
                             null -> nav.goTab("speaking")
@@ -205,16 +206,17 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                 }
             }
             composable(
-                "speaking?scriptId={scriptId}&mode={mode}",
+                "speaking?scriptId={scriptId}&mode={mode}&correction={correction}",
                 arguments = listOf(
                     navArgument("scriptId") { type = NavType.LongType; defaultValue = 0L },
                     navArgument("mode") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("correction") { type = NavType.StringType; nullable = true; defaultValue = null },
                 ),
             ) { e ->
                 val id = e.arguments?.getLong("scriptId")?.takeIf { it > 0 }
                 val mode = e.arguments?.getString("mode")?.let { PracticeMode.of(it) }
                 SpeakingScreen(
-                    id, mode, onQuestion = ::recall,
+                    id, mode, correction = e.arguments?.getString("correction"), onQuestion = ::recall,
                     onOpenFrames = { nav.navigate("frames") },
                     onHotelRoleplay = { nav.navigate("speakingHotel") },
                     onDiagnostic = { nav.navigate("diagnostic") },
