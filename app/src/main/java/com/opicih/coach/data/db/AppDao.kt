@@ -93,6 +93,7 @@ interface AppDao {
     suspend fun diagnosticAttempts(sessionId: Long): List<PracticeAttemptEntity>
     @Query("SELECT * FROM attempts WHERE mode = 'DIAGNOSTIC' AND id = :id")
     suspend fun diagnosticAttempt(id: Long): PracticeAttemptEntity?
+    @Query("SELECT * FROM attempts WHERE id = :id") suspend fun attempt(id: Long): PracticeAttemptEntity?
     @Update suspend fun updateAttempt(attempt: PracticeAttemptEntity)
     @Query("SELECT * FROM attempts WHERE audioPath IS NOT NULL AND createdAt < :before")
     suspend fun attemptsWithAudioBefore(before: Long): List<PracticeAttemptEntity>
@@ -104,6 +105,7 @@ interface AppDao {
     @Query("SELECT * FROM error_patterns ORDER BY count DESC, lastSeen DESC") suspend fun errors(): List<ErrorPatternEntity>
     @Query("SELECT * FROM error_patterns WHERE `key` = :key") suspend fun error(key: String): ErrorPatternEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertError(e: ErrorPatternEntity)
+    @Delete suspend fun deleteError(e: ErrorPatternEntity)
 
     // ---- Chunks
     @Query("SELECT * FROM chunks ORDER BY id") suspend fun chunks(): List<ChunkEntity>

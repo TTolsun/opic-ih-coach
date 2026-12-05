@@ -65,6 +65,9 @@ data class SpeakingUi(
     val check: PracticeCheck? = null,
     val reviewDueEpochDay: Long? = null,
     val transferUnavailable: Boolean = false,
+    /** The shown result was analysed locally and can be sent to the AI on request. */
+    val aiAvailable: Boolean = false,
+    val aiRunning: Boolean = false,
 )
 
 class SpeakingViewModel(private val c: AppContainer, private val capture: SpeakingCapture) : ViewModel() {
@@ -110,7 +113,8 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
         viewModelScope.launch {
             c.settings.flow.collect { s ->
                 latestSettings = s
-                _ui.update { it.copy(captureMode = s.captureMode) }
+                // Turning the AI on or off in settings shows or hides the button for the result on screen.
+                _ui.update { it.copy(captureMode = s.captureMode, aiAvailable = it.result?.let { r -> aiAvailableFor(r, s) } ?: false) }
             }
         }
     }
@@ -337,9 +341,11 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
     private fun start() {
         questionLoad?.cancel()
         c.tts.stop(); c.player.stop()
-        // Free-speaking answers are recorded and transcribed verbatim when the learner allowed it; otherwise the
-        // chosen capture mode is kept and the reason is shown with the result.
-        val choice = CapturePolicy.choose(_ui.value.mode, latestSettings, c.hasGeminiKey())
+        // No Gemini call when the recording stops: script recall uses the device recognizer, and free answers keep the
+        // recording for a verbatim transcription the learner asks for (CapturePolicy.forSpeakingPractice).
+        // A scene turn needs the text to go on, so it keeps the automatic transcription.
+        val choice = if (sceneTurn != null) CapturePolicy.choose(_ui.value.mode, latestSettings, c.hasGeminiKey())
+            else CapturePolicy.forSpeakingPractice(_ui.value.mode, latestSettings, c.hasGeminiKey())
         activeChoice = choice
         val err = capture.start(viewModelScope, choice.mode)
         if (err != null) { _ui.update { it.copy(error = err, showTypedFallback = true) }; return }
@@ -364,7 +370,8 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
         _ui.update { it.copy(phase = Phase.PROCESSING) }
         viewModelScope.launch {
             val st = c.settings.current()
-            val r = capture.stop(c.transcriber(st))
+            val onRequest = activeChoice?.transcribeOnRequest == true
+            val r = capture.stop(if (onRequest) null else c.transcriber(st))
             if (sceneTurn != null && !SpeakingDiagnostic.hasUsableTranscript(r.transcript)) {
                 untranscribed = r
                 _ui.update { it.copy(phase = Phase.IDLE, showTypedFallback = true,
@@ -373,7 +380,8 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
             }
             // A verbatim transcription that failed (network, quota) leaves a recording but no text. Offer the typed
             // fallback instead of saving a score-less answer, as for a failed live recognizer.
-            if (r.transcript.isBlank() && (r.audioPath == null || activeChoice?.verbatim == true)) {
+            // A recording kept for transcription on request is saved without text on purpose.
+            if (r.transcript.isBlank() && (r.audioPath == null || activeChoice?.verbatim == true) && !(onRequest && r.audioPath != null)) {
                 _ui.update { it.copy(phase = Phase.IDLE, error = r.warning ?: "인식된 영어 문장이 없습니다. 다시 말하거나, 말한 내용을 직접 입력하세요.", showTypedFallback = true) }
                 return@launch
             }
@@ -397,28 +405,31 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
         val u = _ui.value
         val q = u.question ?: return
         val target = if (u.mode == PracticeMode.SHADOWING) shadowSentences().getOrNull(u.shadowIndex) else null
-        val res = runCatching {
-            c.practice.analyzeAndSave(
-                PracticeRepository.Request(
-                    script = q.script, topic = q.topic, question = q.text, questionType = q.type, mode = u.mode,
-                    transcript = transcript, captureMode = captureMode, audioPath = audio, durationMs = duration,
-                    pauses = pauses, transcriptFromDeviceStt = fromStt, requiredTense = q.requiredTense, mission = q.mission, target = target, captureNote = captureNote,
-                    speakingReviewId = q.reviewId.takeIf { completeReview },
-                    missionQuestion = q.missionQuestion,
-                    guidedRetry = sceneTurn == SceneStep.RETRY,
-                ),
-                ai = c.realAi(st), examEpochDay = c.exams.focusEpochDay(),
-            )
-        }
+        val req = PracticeRepository.Request(
+            script = q.script, topic = q.topic, question = q.text, questionType = q.type, mode = u.mode,
+            transcript = transcript, captureMode = captureMode, audioPath = audio, durationMs = duration,
+            pauses = pauses, transcriptFromDeviceStt = fromStt, requiredTense = q.requiredTense, mission = q.mission, target = target, captureNote = captureNote,
+            speakingReviewId = q.reviewId.takeIf { completeReview },
+            missionQuestion = q.missionQuestion,
+            guidedRetry = sceneTurn == SceneStep.RETRY,
+        )
+        val examEpochDay = c.exams.focusEpochDay()
+        // Only local analysis runs here. The AI evaluation is the learner's choice on the result screen (runAi).
+        val res = runCatching { c.practice.analyzeAndSave(req, ai = null, examEpochDay = examEpochDay) }
         res.onSuccess { a ->
             // The saved attempt now owns the recording, including while the review date is being loaded.
             untranscribed = null
+            // An AI evaluation still running for the previous answer would block the button for this one. Cancelling
+            // it is safe: its database write is one transaction, so it either finished or did not happen.
+            aiJob?.cancel()
+            savedRequest = SavedRequest(a.attempt.id, req, examEpochDay)
             val check = checkFor(u, q, transcript, a)
             val reviewDate = if (u.mode == PracticeMode.FREE) c.dao.speakingReviewDate(q.text) else null
             _ui.update {
                 it.copy(
                     phase = Phase.RESULT, result = a, check = check, reviewDueEpochDay = reviewDate, transferUnavailable = false,
-                    error = listOfNotNull(warning, a.aiError?.let { e -> "AI 분석 실패: $e (로컬 분석으로 표시)" }).joinToString("\n").ifBlank { null },
+                    aiAvailable = aiAvailableFor(a, st), aiRunning = false,
+                    error = warning,
                 )
             }
         }.onFailure { e ->
@@ -436,6 +447,56 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
             u.mode == PracticeMode.PARAGRAPH_LADDER && u.ladder != null ->
                 PracticeCheck(ladder = ParagraphLadder.judge(u.ladder, a.metrics.discourse, SENTENCE_PUNCTUATION.containsMatchIn(transcript)))
             else -> null
+        }
+    }
+
+    /**
+     * Whether the result card offers the AI: it is turned on, the answer can go further (see
+     * [PracticeRepository.canEvaluateWithAi]), and a recording without text can be transcribed.
+     */
+    private fun aiAvailableFor(a: AnalyzedAttempt, s: Settings): Boolean =
+        c.realAi(s) != null && PracticeRepository.canEvaluateWithAi(a) &&
+            (!PracticeRepository.needsTranscript(a) || c.transcriber(s) != null)
+
+    /** The request the shown result was saved with, so the AI evaluation is asked for exactly that answer. */
+    private class SavedRequest(val attemptId: Long, val req: PracticeRepository.Request, val examEpochDay: Long?)
+    private var savedRequest: SavedRequest? = null
+    private var aiJob: Job? = null
+
+    /** Runs the AI evaluation on the shown, already saved answer and replaces its local result. */
+    fun runAi() {
+        val u = _ui.value
+        val shown = u.result ?: return
+        val saved = savedRequest?.takeIf { it.attemptId == shown.attempt.id } ?: return
+        if (u.phase != Phase.RESULT || u.aiRunning || aiJob?.isActive == true) return
+        _ui.update { it.copy(aiRunning = true, error = null) }
+        aiJob = viewModelScope.launch {
+            val ai = c.realAi(c.settings.current())
+            if (ai == null) {
+                _ui.update { it.copy(aiRunning = false, aiAvailable = false, error = "설정에서 AI 사용을 켜야 AI 분석을 할 수 있습니다.") }
+                return@launch
+            }
+            val st = c.settings.current()
+            val outcome = runCatching {
+                c.practice.evaluateSavedWithAi(saved.req, shown, ai, c.transcriber(st), saved.examEpochDay).getOrThrow()
+            }
+            _ui.update { now ->
+                // The learner may have moved on (retry, next question) while the AI was working.
+                if (now.result?.attempt?.id != shown.attempt.id) return@update now.copy(aiRunning = false)
+                outcome.fold(
+                    onSuccess = { updated ->
+                        if (updated == null) now.copy(aiRunning = false, aiAvailable = false, error = "이 기록이 바뀌어 AI 분석 결과를 저장하지 않았습니다.")
+                        else now.copy(
+                            result = updated, aiRunning = false, aiAvailable = aiAvailableFor(updated, st),
+                            // Frame use and ladder level are judged from the text, which a transcription just filled in.
+                            check = now.question?.let { q -> checkFor(now, q, updated.attempt.transcript, updated) } ?: now.check,
+                            error = updated.aiError?.let { e -> "AI 평가 실패: $e (받아쓴 내용과 로컬 분석은 저장했습니다)" },
+                        )
+                    },
+                    // The AI error text already says the local result is kept.
+                    onFailure = { e -> now.copy(aiRunning = false, error = "AI 분석 실패: ${e.message}") },
+                )
+            }
         }
     }
 
