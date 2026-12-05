@@ -2,6 +2,7 @@ package com.opicih.coach.data.repo
 
 import com.opicih.coach.analysis.TransferCheck
 import com.opicih.coach.ai.AiCoach
+import com.opicih.coach.ai.Transcriber
 import com.opicih.coach.ai.EvalInput
 import com.opicih.coach.ai.ScriptInput
 import com.opicih.coach.analysis.AnalysisInput
@@ -95,7 +96,22 @@ data class AnalyzedAttempt(
     val metrics: AttemptMetrics,
     val previous: PracticeAttemptEntity?,
     val aiError: String? = null,
+    /** What saving this answer wrote, so a later AI evaluation can move exactly that onto its own result. */
+    val saved: SavedEffects? = null,
 )
+
+/**
+ * What [PracticeRepository.analyzeAndSave] changed outside the attempt row: the day it counted the answer on, the
+ * script's lastReviewedAt it wrote (null when the answer did not grade the script), and every error-notebook row
+ * it touched as it was before and as it was written.
+ */
+data class SavedEffects(
+    val epochDay: Long,
+    val scriptReviewedAt: Long?,
+    val notebook: Map<String, NotebookTouch>,
+)
+
+data class NotebookTouch(val before: ErrorPatternEntity?, val written: ErrorPatternEntity)
 
 val appJson = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }
 
@@ -290,10 +306,17 @@ class PracticeRepository(private val db: AppDatabase) {
         /** Shorter answers are not sent to the AI: there is too little to evaluate. */
         internal const val AI_MIN_WORDS = 5
 
-        /** True when [saved] was analysed locally and is long enough for an AI evaluation (same rule as [analyze]). */
+        /** True when [saved] is a recording kept without text, to be transcribed when the learner asks. */
+        fun needsTranscript(saved: AnalyzedAttempt): Boolean =
+            saved.attempt.transcript.isBlank() && saved.attempt.audioPath != null
+
+        /**
+         * True when [saved] was analysed locally and the AI can take it further: a recording still to transcribe, or
+         * a transcript long enough for an AI evaluation (same rule as [analyze]).
+         */
         fun canEvaluateWithAi(saved: AnalyzedAttempt): Boolean =
-            saved.feedback.source != "AI" && saved.metrics.discourse.wordCount >= AI_MIN_WORDS &&
-                saved.feedback.errors.none { it.key == "question_echo" }
+            saved.feedback.source != "AI" && (needsTranscript(saved) ||
+                saved.metrics.discourse.wordCount >= AI_MIN_WORDS && saved.feedback.errors.none { it.key == "question_echo" })
 
         /**
          * The script's mastery and SRS step after this answer, starting from the script as it was before it
@@ -432,44 +455,78 @@ class PracticeRepository(private val db: AppDatabase) {
         )
 
         // Script mastery + SRS
-        scriptProgress(req, feedback, metrics, today, examEpochDay)?.let { dao.updateScript(it.copy(lastReviewedAt = System.currentTimeMillis())) }
+        val reviewedAt = scriptProgress(req, feedback, metrics, today, examEpochDay)?.let {
+            val at = System.currentTimeMillis()
+            dao.updateScript(it.copy(lastReviewedAt = at))
+            at
+        }
 
         // Repeated error notebook
-        notebookErrors(feedback, metrics).values.forEach { addToNotebook(it) }
-        return result.copy(attempt = attempt.copy(id = id), previous = previous, metrics = metrics)
-    }
-
-    private suspend fun addToNotebook(e: com.opicih.coach.analysis.ErrorItem) {
-        val existing = dao.error(e.key)
-        dao.upsertError(
-            existing?.copy(count = existing.count + 1, lastSeen = System.currentTimeMillis(), example = e.example.ifBlank { existing.example })
-                ?: ErrorPatternEntity(key = e.key, category = e.category.ifBlank { "GRAMMAR" }, example = e.example, correction = e.correction)
+        val notebook = notebookErrors(feedback, metrics).mapValues { (_, e) -> addToNotebook(e) }
+        return result.copy(
+            attempt = attempt.copy(id = id), previous = previous, metrics = metrics,
+            saved = SavedEffects(today, reviewedAt, notebook),
         )
     }
 
+    private suspend fun addToNotebook(e: com.opicih.coach.analysis.ErrorItem): NotebookTouch {
+        val existing = dao.error(e.key)
+        val written = existing?.copy(count = existing.count + 1, lastSeen = System.currentTimeMillis(), example = e.example.ifBlank { existing.example })
+            ?: ErrorPatternEntity(key = e.key, category = e.category.ifBlank { "GRAMMAR" }, example = e.example, correction = e.correction)
+        dao.upsertError(written)
+        return NotebookTouch(existing, written)
+    }
+
     /**
-     * Runs the AI evaluation the learner asked for on an answer that [analyzeAndSave] already stored with local
-     * analysis, and replaces that record's feedback with it. What the local result already changed is moved to
-     * the AI result: the attempt's score and metrics, the error notebook and the script's mastery/SRS step.
+     * Runs the Gemini work the learner asked for on an answer that [analyzeAndSave] already stored with local
+     * analysis only. An answer saved as a recording without text (see CapturePolicy.forSpeakingPractice) is first
+     * transcribed verbatim with [transcriber]; then the AI evaluates it. The record is replaced by the new result, and
+     * what the local result already changed is moved onto it: the attempt (transcript, counts, score, metrics), the
+     * error notebook and the script's mastery/SRS step.
      *
-     * [req] and [examEpochDay] must be the ones the answer was saved with. The script is only changed while it still
-     * holds the progress this answer gave it, so a later practice of the same script is never overwritten.
+     * [req] and [examEpochDay] must be the ones the answer was saved with. The script is changed only while it still
+     * holds what this answer's save left there (same lastReviewedAt), so a later practice of the same script is never
+     * overwritten; its new step is counted on the day the answer was saved.
      *
-     * @return the updated result, or a failure with the AI error (nothing is changed then). Null when the record was
-     * deleted or its analysis changed since it was shown.
+     * When a transcription succeeded but the AI evaluation did not, the transcript and the local result are still
+     * saved and the AI error is returned in [AnalyzedAttempt.aiError].
+     *
+     * @return the updated result, or a failure (nothing is changed then). Null when the record was deleted or its
+     * analysis changed since it was shown.
      */
-    suspend fun evaluateSavedWithAi(req: Request, saved: AnalyzedAttempt, ai: AiCoach, examEpochDay: Long?): Result<AnalyzedAttempt?> {
-        // The network call stays outside the transaction.
-        val fresh = analyze(req, ai)
-        fresh.aiError?.let { return Result.failure(IllegalStateException(it)) }
-        if (fresh.feedback.source != "AI") return Result.failure(IllegalStateException("이 답변은 AI로 분석할 수 없습니다."))
+    suspend fun evaluateSavedWithAi(
+        req: Request,
+        saved: AnalyzedAttempt,
+        ai: AiCoach,
+        transcriber: Transcriber?,
+        examEpochDay: Long?,
+    ): Result<AnalyzedAttempt?> {
+        // Network calls stay outside the transaction.
+        var full = req
+        if (req.transcript.isBlank()) {
+            val audio = req.audioPath?.let { java.io.File(it) }?.takeIf { it.exists() }
+                ?: return Result.failure(IllegalStateException("녹음 파일이 없어 받아쓸 수 없습니다."))
+            val t = transcriber ?: return Result.failure(IllegalStateException("설정에서 녹음 전사와 음성 외부 전송 동의를 켜야 받아쓸 수 있습니다."))
+            val text = t.transcribe(audio).getOrElse { return Result.failure(it) }
+            if (text.isBlank()) return Result.failure(IllegalStateException("녹음에서 영어 문장을 받아쓰지 못했습니다."))
+            full = req.copy(transcript = text, captureMode = CAPTURE_CLOUD_STT, transcriptFromDeviceStt = false, captureNote = null)
+        }
+        val transcribed = full !== req
+        val fresh = analyze(full, ai)
+        if (!transcribed && fresh.feedback.source != "AI") {
+            return Result.failure(IllegalStateException(fresh.aiError ?: "이 답변은 AI로 분석할 수 없습니다."))
+        }
         return Result.success(db.withTransaction {
             val current = dao.attempt(saved.attempt.id) ?: return@withTransaction null
             // Other columns (review date, audio clean-up) may change meanwhile; only the analysis must be the one shown.
-            if (current.feedbackJson != saved.attempt.feedbackJson || current.metricsJson != saved.attempt.metricsJson) return@withTransaction null
-            // Everything but the error counts is measured locally and stays as stored.
-            val metrics = (AttemptMetrics.from(current) ?: saved.metrics).copy(errorCounts = fresh.metrics.errorCounts)
+            if (current.transcript != saved.attempt.transcript || current.feedbackJson != saved.attempt.feedbackJson ||
+                current.metricsJson != saved.attempt.metricsJson) return@withTransaction null
+            // Records written after the save (coaching evidence, diagnostic report) are not part of the analysis.
+            val stored = AttemptMetrics.from(current)
+            val metrics = fresh.metrics.copy(coaching = stored?.coaching, diagnostic = stored?.diagnostic)
             val updated = current.copy(
+                transcript = fresh.attempt.transcript, captureMode = fresh.attempt.captureMode,
+                wordCount = fresh.attempt.wordCount, wpm = fresh.attempt.wpm, coverage = fresh.attempt.coverage,
                 score = fresh.feedback.score,
                 metricsJson = appJson.encodeToString(AttemptMetrics.serializer(), metrics),
                 feedbackJson = appJson.encodeToString(Feedback.serializer(), fresh.feedback),
@@ -477,25 +534,48 @@ class PracticeRepository(private val db: AppDatabase) {
             )
             dao.updateAttempt(updated)
 
-            req.script?.let { before ->
-                val savedDay = java.time.Instant.ofEpochMilli(current.createdAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
-                val expected = scriptProgress(req, saved.feedback, saved.metrics, savedDay, examEpochDay) ?: before
-                val target = scriptProgress(req, fresh.feedback, metrics, savedDay, examEpochDay) ?: before
+            val effects = saved.saved
+            val before = req.script
+            if (effects != null && before != null) {
                 val now = dao.script(before.id)
-                if (now != null && now.sameProgress(expected) && !now.sameProgress(target)) {
-                    dao.updateScript(now.copy(masteryState = target.masteryState, masteryScore = target.masteryScore,
-                        srsStep = target.srsStep, dueEpochDay = target.dueEpochDay))
+                val untouched = now != null && now.lastReviewedAt == (effects.scriptReviewedAt ?: before.lastReviewedAt)
+                if (untouched) {
+                    val target = scriptProgress(full, fresh.feedback, metrics, effects.epochDay, examEpochDay)
+                    when {
+                        target != null -> dao.updateScript(checkNotNull(now).copy(
+                            masteryState = target.masteryState, masteryScore = target.masteryScore,
+                            srsStep = target.srsStep, dueEpochDay = target.dueEpochDay,
+                            lastReviewedAt = effects.scriptReviewedAt ?: System.currentTimeMillis(),
+                        ))
+                        // The local result graded the script but the new one does not: put back what it replaced.
+                        effects.scriptReviewedAt != null -> dao.updateScript(checkNotNull(now).copy(
+                            masteryState = before.masteryState, masteryScore = before.masteryScore,
+                            srsStep = before.srsStep, dueEpochDay = before.dueEpochDay, lastReviewedAt = before.lastReviewedAt,
+                        ))
+                    }
                 }
             }
 
             val (removed, added) = notebookChange(notebookErrors(saved.feedback, saved.metrics), notebookErrors(fresh.feedback, metrics))
-            removed.forEach { key ->
-                val existing = dao.error(key) ?: return@forEach
-                if (existing.count <= 1) dao.deleteError(existing) else dao.upsertError(existing.copy(count = existing.count - 1))
-            }
+            removed.forEach { key -> takeBackFromNotebook(key, effects?.notebook?.get(key)) }
             added.forEach { addToNotebook(it) }
-            fresh.copy(attempt = updated, previous = saved.previous, metrics = metrics)
+            fresh.copy(attempt = updated, previous = saved.previous, metrics = metrics, saved = null)
         })
+    }
+
+    /**
+     * Takes back one occurrence of [key] that a local result added. When nothing touched the row since, its
+     * lastSeen and example go back to what they were, so an error the AI rejected does not look recent.
+     */
+    private suspend fun takeBackFromNotebook(key: String, touch: NotebookTouch?) {
+        val existing = dao.error(key) ?: return
+        val before = touch?.before
+        when {
+            existing.count <= 1 -> dao.deleteError(existing)
+            before != null && existing.lastSeen == touch.written.lastSeen && existing.count == touch.written.count ->
+                dao.upsertError(existing.copy(count = existing.count - 1, lastSeen = before.lastSeen, example = before.example))
+            else -> dao.upsertError(existing.copy(count = existing.count - 1))
+        }
     }
 
     suspend fun morningItems(today: Long, glossary: Glossary): List<MorningItem> = db.withTransaction {

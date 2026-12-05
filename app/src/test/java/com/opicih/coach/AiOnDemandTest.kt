@@ -9,6 +9,10 @@ import com.opicih.coach.ai.ScriptInput
 import com.opicih.coach.ai.ScriptVersions
 import com.opicih.coach.analysis.ErrorItem
 import com.opicih.coach.analysis.Feedback
+import com.opicih.coach.analysis.PauseMetrics
+import com.opicih.coach.data.prefs.CaptureMode
+import com.opicih.coach.data.prefs.Settings
+import com.opicih.coach.learning.CapturePolicy
 import com.opicih.coach.data.db.PracticeMode
 import com.opicih.coach.data.repo.PracticeRepository
 import kotlinx.coroutines.runBlocking
@@ -73,5 +77,46 @@ class AiOnDemandTest {
     @Test fun scriptProgressIsNullWithoutAScript() = runBlocking {
         val local = PracticeRepository.analyze(request("Last weekend I went to the library and I saw a friend there."), ai = null)
         assertNull(PracticeRepository.scriptProgress(request(local.attempt.transcript), local.feedback, local.metrics, 0, null))
+    }
+
+    // ---- No Gemini call when the recording stops (CapturePolicy.forSpeakingPractice)
+    private val ready = Settings(cloudSttEnabled = true, audioUploadConsent = true, captureMode = CaptureMode.RECORD_ONLY)
+
+    @Test fun scriptRecallUsesTheDeviceRecognizerEvenWhenRecordingIsChosen() {
+        for (mode in CapturePolicy.RECALL_MODES) {
+            val choice = CapturePolicy.forSpeakingPractice(mode, ready, hasGeminiKey = true)
+            assertEquals(mode.name, CaptureMode.LIVE_STT, choice.mode)
+            assertFalse(choice.transcribeOnRequest)
+        }
+    }
+
+    @Test fun freeAnswersKeepTheRecordingForTranscriptionOnRequest() {
+        for (mode in CapturePolicy.ON_REQUEST_MODES) {
+            val choice = CapturePolicy.forSpeakingPractice(mode, ready, hasGeminiKey = true)
+            assertEquals(mode.name, CaptureMode.RECORD_ONLY, choice.mode)
+            assertTrue(choice.transcribeOnRequest)
+            assertTrue(choice.verbatim)
+        }
+        // Without consent the recording could never be transcribed, so the learner's own capture choice is kept.
+        val noConsent = CapturePolicy.forSpeakingPractice(PracticeMode.FREE, ready.copy(audioUploadConsent = false), true)
+        assertFalse(noConsent.transcribeOnRequest)
+        assertFalse(CapturePolicy.forSpeakingPractice(PracticeMode.VARIATION, ready, hasGeminiKey = false).transcribeOnRequest)
+    }
+
+    @Test fun everySpeakingScreenModeHasAPolicy() {
+        val speakingModes = PracticeMode.entries - setOf(PracticeMode.MOCK, PracticeMode.SAIL_CONVERSATION, PracticeMode.HOTEL_ROLEPLAY, PracticeMode.DIAGNOSTIC)
+        assertEquals(speakingModes.toSet(), CapturePolicy.RECALL_MODES + CapturePolicy.ON_REQUEST_MODES)
+    }
+
+    @Test fun aRecordingWithoutTextCanBeSentToTheAi() = runBlocking {
+        val recording = request("").copy(
+            captureMode = "RECORD_ONLY", audioPath = "answer.wav", durationMs = 30_000,
+            pauses = PauseMetrics(30_000, 24_000, 1, 2_500, 600), captureNote = CapturePolicy.ON_REQUEST_NOTE,
+        )
+        val saved = PracticeRepository.analyze(recording, ai = null)
+        assertEquals(0, saved.metrics.discourse.wordCount)
+        assertTrue(PracticeRepository.needsTranscript(saved))
+        assertTrue(PracticeRepository.canEvaluateWithAi(saved))
+        assertTrue(saved.feedback.limits.contains(CapturePolicy.ON_REQUEST_NOTE))
     }
 }

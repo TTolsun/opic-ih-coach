@@ -142,18 +142,25 @@ internal fun ResultPanel(r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewMod
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
 
-        // AI evaluation runs only when the learner asks for it (it takes a few seconds and uses the API quota).
+        // Gemini runs only when the learner asks for it (it takes a few seconds and uses the API quota). A recording
+        // kept without text is transcribed first.
+        val untranscribed = a.transcript.isBlank() && a.audioPath != null
         if (ui.aiRunning) {
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("AI가 답변을 분석하고 있습니다…", style = MaterialTheme.typography.bodyMedium)
+                Text(if (untranscribed) "Gemini가 녹음을 받아쓰고 분석하고 있습니다…" else "AI가 답변을 분석하고 있습니다…",
+                    style = MaterialTheme.typography.bodyMedium)
             }
         } else if (ui.aiAvailable && !isAi) {
             Spacer(Modifier.height(12.dp))
+            if (untranscribed) {
+                Text("녹음을 저장했습니다. 내용·문법 점수는 받아쓰기가 있어야 나옵니다.", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(6.dp))
+            }
             OutlinedButton(onClick = vm::runAi, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("AI로 분석하기", maxLines = 1)
+                Text(if (untranscribed) "AI로 받아쓰고 분석하기" else "AI로 분석하기", maxLines = 1)
             }
             Text("몇 초가 걸리고 API 사용량이 듭니다.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
