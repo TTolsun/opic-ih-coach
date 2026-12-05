@@ -91,6 +91,7 @@ fun HomeScreen(
     /** Opens speaking with the task's PracticeMode name (null = default; SAIL_CONVERSATION = SAIL screen). */
     onSpeakMode: (String?) -> Unit = { onSpeak() },
     onSpeakingReview: (Long) -> Unit,
+    onCorrection: (String) -> Unit,
 ) {
     val vm: HomeViewModel = viewModel()
     val st by vm.state.collectAsStateWithLifecycle()
@@ -102,6 +103,7 @@ fun HomeScreen(
     }
     val plan = st.plan
     fun open(t: PlanTask) = when (t.type) {
+        TaskType.CORRECTION -> st.correction?.let(onCorrection)
         TaskType.MORNING -> onMorning()
         TaskType.MOCK -> onMock()
         TaskType.IMPROVE -> onReviewRevisions()
@@ -148,7 +150,8 @@ fun HomeScreen(
                         style = if (next) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.weight(1f), color = foreground,
                     )
-                    if (!resumingReview) Text("${ts.task.minutes}분", style = MaterialTheme.typography.labelMedium, color = foreground)
+                    if (ts.completedCount != null) Text("${ts.completedCount}/${ts.task.targetCount}회", style = MaterialTheme.typography.labelMedium, color = foreground)
+                    else if (!resumingReview) Text("${ts.task.minutes}분", style = MaterialTheme.typography.labelMedium, color = foreground)
                 }
             }
         }
@@ -201,7 +204,9 @@ fun HomeScreen(
 
         if (st.weaknesses.isNotEmpty()) SectionCard(title = "가장 부족한 역량", trailing = { SourceTag("최근 14일 기록") }) {
             st.weaknesses.forEachIndexed { i, w ->
-                Column(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { onSpeakMode(w.competency.practiceMode) }.padding(vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable {
+                    if (w.correction != null) onCorrection(w.correction) else onSpeakMode(w.competency.practiceMode)
+                }.padding(vertical = 4.dp)) {
                     Text("${i + 1}. ${w.competency.label}", style = MaterialTheme.typography.bodyLarge)
                     Text(w.evidence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -26,6 +26,9 @@ import com.opicih.coach.learning.PlanGenerator
 import com.opicih.coach.learning.PlanTask
 import com.opicih.coach.learning.RetestAdvisor
 import com.opicih.coach.learning.ProgressCalculator
+import com.opicih.coach.data.repo.AttemptMetrics
+import com.opicih.coach.learning.CorrectionExpressions
+import com.opicih.coach.learning.TaskType
 import com.opicih.coach.learning.TaskStatus
 import com.opicih.coach.learning.TodayProgress
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,6 +55,7 @@ data class HomeState(
     val plan: DayPlan? = null,
     val tasks: List<TaskStatus> = emptyList(),
     val next: PlanTask? = null,
+    val correction: String? = null,
     val completion: Float = 0f,
     val reviewIds: List<Long> = emptyList(),
     val weak: List<WeakTopic> = emptyList(),
@@ -107,10 +111,21 @@ fun buildHomeState(
     val mockDone = logs.any { it.mockDone && it.epochDay >= day - 7 }
     val reg = regs.orEmpty()
     val focusExam = ExamSchedule.focus(reg, now)
-    val plan = if (regs == null) PlanGenerator.today(today, s.examDate, s.studyLevel.minutes, reviewPoolSize, mockDone)
+    val scheduled = if (regs == null) PlanGenerator.today(today, s.examDate, s.studyLevel.minutes, reviewPoolSize, mockDone)
     else PlanGenerator.forExam(today, focusExam?.type, focusExam?.date, s.studyLevel.minutes, reviewPoolSize, mockDone, weaknesses)
     val log = logs.firstOrNull { it.epochDay == day }
-    val tasks = TodayProgress.statuses(plan, log, reviewedToday.size)
+    val correction = scheduled.weakness?.correction ?: CorrectionExpressions.topNote(errors)?.correction
+    val plan = if (correction == null && scheduled.tasks.any { it.type == TaskType.CORRECTION }) {
+        scheduled.copy(tasks = scheduled.tasks.map {
+            if (it.type == TaskType.CORRECTION) it.copy(type = TaskType.SPEAK, title = "스크립트 안 보고 말하기") else it
+        })
+    } else scheduled
+    val start = studyDate.atStartOfDay(studyZone).toInstant().toEpochMilli()
+    val end = studyDate.plusDays(1).atStartOfDay(studyZone).toInstant().toEpochMilli()
+    val correctionCount = attempts.count {
+        it.createdAt in start until end && AttemptMetrics.from(it)?.usedCorrection != null
+    }
+    val tasks = TodayProgress.statuses(plan, log, reviewedToday.size, correctionCount)
     val weak = ProgressCalculator.weakTopics(attempts, s.surveyTopics).map { t ->
         // Weakest script of that topic, so a tap opens something concrete to practice.
         WeakTopic(t, scripts.filter { it.topic.equals(t, true) }.minByOrNull { it.masteryScore }?.id)
@@ -130,6 +145,7 @@ fun buildHomeState(
     return HomeState(
         loaded = true,
         plan = plan,
+        correction = correction,
         tasks = tasks,
         next = TodayProgress.next(tasks),
         completion = ProgressCalculator.todayCompletion(log?.copy(scriptsReviewed = reviewedToday.size), s.studyLevel.minutes, TodayProgress.reviewGoal(plan)),

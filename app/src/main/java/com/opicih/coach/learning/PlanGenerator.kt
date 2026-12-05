@@ -25,7 +25,7 @@ enum class Focus(val titleKo: String, val detailKo: String, val priority: Int) {
     SAIL_WARMUP("시험 당일 워밍업", "10분 이내로 시작 문장을 소리 내어 읽고 짧은 즉답 2개만 합니다.", 10),
 }
 
-enum class TaskType { MORNING, REVIEW, SPEAK, FREE, ROLEPLAY, MOCK, IMPROVE }
+enum class TaskType { MORNING, REVIEW, CORRECTION, SPEAK, FREE, ROLEPLAY, MOCK, IMPROVE }
 
 /** [mode] = PracticeMode name the Speaking screen should open with (null = keep the screen's default). */
 data class PlanTask(val type: TaskType, val title: String, val minutes: Int, val targetCount: Int = 1, val mode: String? = null)
@@ -151,7 +151,7 @@ object PlanGenerator {
             Focus.FREE, Focus.LONG_FREE, Focus.LONG_UNEXPECTED, Focus.LONG_STRUCTURE -> listOf(PlanTask(TaskType.FREE, "자유 발화 (4/3/2)", rest, 3))
             Focus.MOCK -> if (minutes >= 45) listOf(PlanTask(TaskType.MOCK, "모의시험 15문항", 40)) else listOf(PlanTask(TaskType.MOCK, "미니 모의시험 7문항", rest))
             Focus.LIGHT -> listOf(PlanTask(TaskType.SPEAK, "자신 있는 답변 2개만 Blind", rest.coerceAtMost(15), 2))
-            Focus.LONG_ERRORS -> listOf(PlanTask(TaskType.SPEAK, "오류 노트 교정 말하기", rest, 3))
+            Focus.LONG_ERRORS -> listOf(PlanTask(TaskType.CORRECTION, "오류 노트 교정 말하기", rest, 3))
             Focus.LONG_FLUENCY -> listOf(PlanTask(TaskType.SPEAK, "Shadowing + 녹음 비교", rest, 3, "SHADOWING"))
             else -> emptyList() // SAIL focuses are handled by sailTasks()
         }

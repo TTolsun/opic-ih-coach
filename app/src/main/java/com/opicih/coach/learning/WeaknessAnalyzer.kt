@@ -24,7 +24,7 @@ enum class SharedSpeakingCompetency(val label: String, val practiceTitle: String
 }
 
 /** One measured weakness with the evidence behind it. [severity] 0..1 ranks weaknesses; it is not a grade. */
-data class Weakness(val competency: SharedSpeakingCompetency, val evidence: String, val severity: Float, val samples: Int)
+data class Weakness(val competency: SharedSpeakingCompetency, val evidence: String, val severity: Float, val samples: Int, val correction: String? = null)
 
 /**
  * Finds the weakest competencies from real practice records of the last [windowDays] days.
@@ -81,8 +81,9 @@ object WeaknessAnalyzer {
         val recentErrors = errors.filter { it.lastSeen >= since && it.category.equals("GRAMMAR", true) }
         val errorHits = recentErrors.sumOf { it.count }
         if (errorHits >= MIN_SAMPLES) {
-            val top = recentErrors.maxByOrNull { it.count }!!
-            out += Weakness(SharedSpeakingCompetency.GRAMMAR, "반복 문법 오류 ${errorHits}회, 가장 잦은 것: ${top.example} → ${top.correction}", (errorHits / 10f).coerceIn(0.3f, 1f), errorHits)
+            val target = CorrectionExpressions.topNote(recentErrors)
+            val top = target ?: recentErrors.maxBy { it.count }
+            out += Weakness(SharedSpeakingCompetency.GRAMMAR, "반복 문법 오류 ${errorHits}회, 가장 잦은 것: ${top.example} → ${top.correction}", (errorHits / 10f).coerceIn(0.3f, 1f), errorHits, target?.correction)
         }
 
         // Conversation signals (SAIL practice reports).
@@ -123,7 +124,7 @@ object WeaknessPlanner {
         if (idx < 0) return plan
         val t = plan.tasks[idx]
         val c = top.competency
-        val type = if (c.practiceMode == "BLIND") TaskType.SPEAK else TaskType.FREE
+        val type = if (c == SharedSpeakingCompetency.GRAMMAR) TaskType.CORRECTION else TaskType.FREE
         val tasks = plan.tasks.toMutableList().also { it[idx] = t.copy(type = type, title = c.practiceTitle, mode = c.practiceMode) }
         return plan.copy(tasks = tasks, weakness = top)
     }

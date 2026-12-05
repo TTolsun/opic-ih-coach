@@ -75,6 +75,7 @@ import com.opicih.coach.learning.StoryMap
 import com.opicih.coach.ui.LocalContainer
 import com.opicih.coach.analysis.TextNormalizer
 import com.opicih.coach.data.db.PracticeMode
+import com.opicih.coach.learning.CorrectionExpressions
 import com.opicih.coach.data.db.QuestionType
 import com.opicih.coach.data.prefs.CaptureMode
 import com.opicih.coach.data.repo.AnalyzedAttempt
@@ -102,6 +103,7 @@ fun SpeakingScreen(
     reviewPosition: String? = null,
     nextLabel: String = "다음 질문",
     onReviewNext: (() -> Unit)? = null,
+    correction: String? = null,
     onMemorize: (Long) -> Unit = {},
     onScripts: () -> Unit = {},
     onQuestion: (Long, String) -> Unit = { _, _ -> },
@@ -110,7 +112,8 @@ fun SpeakingScreen(
     onDiagnostic: () -> Unit = {},
 ) {
     val container = LocalContainer.current
-    val vm: SpeakingViewModel = viewModel { SpeakingViewModel(container, container.newSpeakingCapture()) }
+    val expressions = remember(correction) { CorrectionExpressions.from(correction.orEmpty()) }
+    val vm: SpeakingViewModel = viewModel { SpeakingViewModel(container, container.newSpeakingCapture(), expressions) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(scriptId, mode, reviewId, recall, prompt) { vm.configure(scriptId, mode, reviewId, recall, prompt) }
@@ -147,11 +150,22 @@ fun SpeakingScreen(
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         var chooseMode by rememberSaveable { mutableStateOf(false) }
         if (reviewPosition != null) Text("오늘의 복습 $reviewPosition · ${ui.question?.script?.title.orEmpty()}", style = MaterialTheme.typography.titleMedium)
+        else if (expressions.isNotEmpty()) SectionCard(title = "오류 노트 교정 표현") {
+            expressions.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
+            val result = ui.result
+            val used = result?.metrics?.usedCorrection
+            Text(when {
+                used != null -> "“$used” 사용 · 1회 인정"
+                result != null -> "답변에서 교정 표현을 찾지 못했어요. 다시 말해 보세요."
+                expressions.size > 1 -> "표현 중 하나를 넣어 답하세요."
+                else -> "이 표현을 넣어 답하세요."
+            })
+        }
         else if (!recall) TextButton(onClick = { chooseMode = !chooseMode },
             enabled = ui.phase == Phase.IDLE || ui.phase == Phase.RESULT) {
             Text(if (chooseMode) "연습 방식 접기" else "${PracticeModes.of(ui.mode).label} · 방식 변경")
         }
-        if (reviewPosition == null && !recall && chooseMode && ui.phase in setOf(Phase.IDLE, Phase.RESULT)) ModeSelector(ui.mode) {
+        if (reviewPosition == null && expressions.isEmpty() && !recall && chooseMode && ui.phase in setOf(Phase.IDLE, Phase.RESULT)) ModeSelector(ui.mode) {
             when (it) {
                 PracticeMode.HOTEL_ROLEPLAY -> onHotelRoleplay()
                 PracticeMode.DIAGNOSTIC -> onDiagnostic()

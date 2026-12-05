@@ -72,7 +72,11 @@ data class SpeakingUi(
     val aiHint: String? = null,
 )
 
-class SpeakingViewModel(private val c: AppContainer, private val capture: SpeakingCapture) : ViewModel() {
+class SpeakingViewModel(
+    private val c: AppContainer,
+    private val capture: SpeakingCapture,
+    private val correctionExpressions: List<String> = emptyList(),
+) : ViewModel() {
     private val _ui = MutableStateFlow(SpeakingUi())
     val ui: StateFlow<SpeakingUi> = _ui
     private var bank: List<QuestionEntity> = emptyList()
@@ -415,6 +419,7 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
             speakingReviewId = q.reviewId.takeIf { completeReview },
             missionQuestion = q.missionQuestion,
             guidedRetry = sceneTurn == SceneStep.RETRY,
+            correctionExpressions = correctionExpressions,
         )
         val examEpochDay = c.exams.focusEpochDay()
         // Only local analysis runs here. The AI evaluation is the learner's choice on the result screen (runAi).
