@@ -19,8 +19,8 @@
     ],
     "도톤보리에서 먹은 다코야키": [
       {
-        "en": "My family and I went to Dotonbori for takoyaki.",
-        "ko": "가족과 다코야키를 먹으러 도톤보리에 갔어요."
+        "en": "We went to Dotonbori for takoyaki.",
+        "ko": "우리는 다코야키를 먹으러 도톤보리에 갔어요."
       },
       {
         "en": "I liked the sweet ones so much that I ate too many.",
@@ -69,10 +69,6 @@
       {
         "en": "The games look so realistic that I lose track of time.",
         "ko": "게임 화면이 워낙 실감 나서 시간 가는 줄 몰라요."
-      },
-      {
-        "en": "By the time I stop playing, I feel much more relaxed.",
-        "ko": "게임을 마칠 때쯤이면 긴장이 많이 풀려 있어요."
       }
     ],
     "어릴 때 망가뜨린 소파": [
@@ -112,6 +108,12 @@
         "en": "I usually get popcorn and a drink before the movie starts.",
         "ko": "영화가 시작하기 전에 보통 팝콘과 음료를 사요."
       }
+    ],
+    "예약 전 일정 확인": [
+      {
+        "en": "Before I call, I check my calendar and pick two times that work for me.",
+        "ko": "전화하기 전에 일정을 보고 제가 갈 수 있는 시간을 두 개 골라요."
+      }
     ]
   },
   "items": [
@@ -135,8 +137,8 @@
               "ko": "제주항공을 타고 가서 3박을 했어요."
             },
             {
-              "en": "We visited Osaka Castle, and even in the crowd, the castle was what caught my eye.",
-              "ko": "오사카성에 갔는데, 그렇게 사람이 많아도 제 눈에는 성이 먼저 들어왔어요."
+              "en": "We visited Osaka Castle, and even though it was crowded, I thought the castle was magnificent.",
+              "ko": "오사카성에 갔는데, 사람이 많았지만 성은 정말 웅장했어요."
             }
           ]
         },
@@ -144,10 +146,11 @@
           "scene": "호텔 온천"
         }
       ],
-      "hash": "1349f488113ebcb1",
+      "hash": "0bf666fd6b9556eb",
       "originalHash": "24f913b74a2abadf",
       "previousSignatures": [
-        "1cd1f1232be08870"
+        "1cd1f1232be08870",
+        "6365600992d62ece"
       ]
     },
     {
@@ -186,11 +189,12 @@
           ]
         }
       ],
-      "hash": "7bb2040eb37bbca2",
+      "hash": "c6619eefc08d0bdd",
       "originalHash": "84a11a3f6a9a84bc",
       "previousSignatures": [
         "c9590840c3dc0d7e",
-        "3347bef7c6a36408"
+        "3347bef7c6a36408",
+        "a7b5f2769fd1f3af"
       ]
     },
     {
@@ -207,12 +211,8 @@
         {
           "sentences": [
             {
-              "en": "My favorite place for a trip in Korea is Gangwon-do.",
-              "ko": "국내 여행지 중에서는 강원도를 가장 좋아해요."
-            },
-            {
-              "en": "What I like most about Gangwon-do is the mountains.",
-              "ko": "강원도에서 제가 가장 좋아하는 건 산이에요."
+              "en": "My favorite place for a trip in Korea is Gangwon-do because of its mountains.",
+              "ko": "국내 여행지 중에서는 산이 아름다운 강원도를 가장 좋아해요."
             }
           ]
         },
@@ -226,28 +226,30 @@
               "ko": "사다리 위에서는 과수원 너머로 산이 보였어요."
             },
             {
-              "en": "I went there to pick fruit, but that view from the ladder is what stayed with me.",
-              "ko": "과일을 따러 갔는데, 지금도 기억에 남는 건 사다리 위에서 본 풍경이에요."
+              "en": "I felt like I was on top of the world!",
+              "ko": "세상 꼭대기에 올라선 기분이었어요!"
             }
           ]
         }
       ],
-      "hash": "0b12be3b53f7a191",
+      "hash": "b97f355da337be51",
       "originalHash": "ad7f2c4d030cef45",
       "previousSignatures": [
-        "6790c680c13c1229"
+        "6790c680c13c1229",
+        "acbe2e969cc0fb2c"
       ]
     },
     {
       "title": "Travel Routine",
       "question": "What do you usually prepare before you go on a trip? What are some things you always do while traveling?",
       "questionKo": "여행을 떠나기 전에 보통 무엇을 준비하나요? 여행하는 동안 항상 하는 일에는 어떤 것들이 있나요?",
-      "hash": "480c3bab566c0aa9",
+      "hash": "43f21775f7d97949",
       "keywords": [
         "four-hour drive",
+        "hotel",
         "portable charger",
-        "restaurants",
-        "quiet trip"
+        "places to eat",
+        "news and games"
       ],
       "sentences": [
         {
@@ -255,28 +257,31 @@
           "ko": "여행 전에는 대개 차로 얼마나 걸리는지 확인해요."
         },
         {
-          "en": "I try to pick somewhere within a four-hour drive because I don't enjoy long stretches behind the wheel.",
-          "ko": "운전을 오래 하는 게 싫어서 차로 네 시간 안에 갈 수 있는 곳을 고르는 편이에요."
-        },
-        {
-          "en": "The one thing I always pack is a portable charger.",
-          "ko": "꼭 챙기는 건 휴대용 충전기예요."
-        },
-        {
-          "en": "Once I get there, I use my phone to look up places to eat, and I also use it for games and the news.",
-          "ko": "도착하면 휴대폰으로 맛집을 찾고, 게임을 하거나 뉴스도 봐요."
+          "en": "I try to stay within a four-hour drive because I don't like driving long distances.",
+          "ko": "장거리 운전을 좋아하지 않아서 차로 네 시간 안에 갈 수 있는 곳을 골라요."
         },
         {
           "en": "I don't usually book a hotel in advance.",
           "ko": "호텔을 미리 예약하는 편은 아니에요."
         },
         {
-          "en": "I'm a bit of a homebody, so a short, quiet trip suits me.",
-          "ko": "집에 있는 걸 좋아해서 짧게 조용히 다녀오는 여행이 저한테 잘 맞아요."
+          "en": "I always bring a portable charger.",
+          "ko": "휴대용 충전기는 꼭 챙겨요."
+        },
+        {
+          "en": "Once I get there, I use my phone to look up places to eat.",
+          "ko": "도착하면 휴대폰으로 맛집을 찾아봐요."
+        },
+        {
+          "en": "I also use it to watch the news and play games, so the charger comes in handy.",
+          "ko": "뉴스도 보고 게임도 해서 충전기를 가져가면 유용해요."
         }
       ],
       "paragraphBreak": 3,
-      "originalHash": "093a86ee91e5a487"
+      "originalHash": "093a86ee91e5a487",
+      "previousSignatures": [
+        "69d96c52611708f6"
+      ]
     },
     {
       "title": "Travel Experience",
@@ -326,42 +331,45 @@
       "title": "Favorite Movies",
       "question": "What kind of movies do you like to watch? Who is your favorite actor or actress?",
       "questionKo": "어떤 종류의 영화를 즐겨 보나요? 가장 좋아하는 배우는 누구인가요?",
-      "hash": "2b7f660694343a49",
+      "hash": "3da66cf43ac4fa5b",
       "keywords": [
         "romance",
         "La La Land",
-        "two leads",
-        "dreams",
-        "ending"
+        "Emma Stone and Ryan Gosling",
+        "sing and dance",
+        "different dreams"
       ],
       "sentences": [
         {
-          "en": "I like romance movies, and La La Land is the one that comes to mind.",
-          "ko": "로맨스 영화를 좋아하는데, 가장 먼저 떠오르는 건 라라랜드예요."
+          "en": "I usually enjoy romance movies like La La Land.",
+          "ko": "저는 보통 라라랜드 같은 로맨스 영화를 좋아해요."
         },
         {
-          "en": "As for actors, I really like Emma Stone in that movie, especially in her scenes with the other lead.",
-          "ko": "배우 중에서는 그 영화에 나온 에마 스톤의 연기가 좋아요. 특히 상대 배우와 함께 나오는 장면들이요."
+          "en": "I like both leads in that movie, Emma Stone and Ryan Gosling.",
+          "ko": "그 영화에서는 에마 스톤과 라이언 고슬링, 두 주연 배우를 다 좋아해요."
         },
         {
-          "en": "You can see how close their characters are when they sing and dance together.",
-          "ko": "함께 노래하고 춤추는 모습을 보면 두 인물이 얼마나 가까운지 느껴져요."
+          "en": "My favorite scenes are the ones where they sing and dance together.",
+          "ko": "둘이 함께 노래하고 춤추는 장면을 제일 좋아해요."
         },
         {
-          "en": "But they also have different dreams, and eventually they go their separate ways.",
-          "ko": "하지만 둘은 꿈이 달라서 결국 각자의 길을 가요."
+          "en": "You can see how much their characters care about each other.",
+          "ko": "두 사람이 서로를 얼마나 아끼는지 느껴지거든요."
+        },
+        {
+          "en": "They both want to follow their dreams, though, and in the end they go their separate ways.",
+          "ko": "그런데 둘 다 자기 꿈을 좇고 싶어 해서 결국 각자의 길을 가요."
         },
         {
           "en": "That's what makes the ending so moving for me.",
-          "ko": "그래서 저는 결말이 참 뭉클해요."
-        },
-        {
-          "en": "I can understand their choices and still wish they'd stayed together.",
-          "ko": "두 사람의 선택은 이해되면서도, 둘이 계속 함께했으면 하는 마음이 들어요."
+          "ko": "저는 그래서 결말이 참 뭉클해요."
         }
       ],
       "paragraphBreak": 3,
-      "originalHash": "be7b3bda0223d857"
+      "originalHash": "be7b3bda0223d857",
+      "previousSignatures": [
+        "fbabbe48757fe368"
+      ]
     },
     {
       "title": "Movie Routine",
@@ -452,16 +460,17 @@
               "ko": "자리로 돌아왔을 때는 이미 영화가 끝나 있었어요."
             },
             {
-              "en": "Of all the scenes to miss, it had to be that one!",
-              "ko": "하필 놓쳐도 그 장면을 놓친 거예요!"
+              "en": "I missed the most important scene!",
+              "ko": "가장 중요한 장면을 놓친 거예요!"
             }
           ]
         }
       ],
-      "hash": "9345f9b589e10997",
+      "hash": "2c22cc5f12412edf",
       "originalHash": "2201b86aae06cea8",
       "previousSignatures": [
-        "5847f00214a88607"
+        "5847f00214a88607",
+        "ce5fd9655a09ce3b"
       ]
     },
     {
@@ -469,18 +478,17 @@
       "question": "How do you usually spend your vacation? Do you prefer staying at home or going out? Tell me about your vacation routine.",
       "questionKo": "보통 휴가를 어떻게 보내나요? 집에 있는 것과 밖에 나가는 것 중 어느 쪽을 더 좋아하나요? 휴가 루틴을 이야기해 주세요.",
       "keywords": [
-        "stay home",
+        "homebody",
         "gray sofa",
-        "video games",
         "lose track of time",
-        "relaxed"
+        "recharge my batteries"
       ],
       "parts": [
         {
           "sentences": [
             {
-              "en": "On vacation, I'm happy to stay home.",
-              "ko": "휴가 때는 집에 있어도 좋아요."
+              "en": "To be honest, I'm a total homebody, so I love staying home on vacation.",
+              "ko": "솔직히 저는 집에 있는 걸 워낙 좋아해서 휴가도 집에서 보내는 게 좋아요."
             }
           ]
         },
@@ -489,12 +497,25 @@
         },
         {
           "scene": "소파에서 하는 게임"
+        },
+        {
+          "sentences": [
+            {
+              "en": "I can play as long as I want without worrying about what to do next.",
+              "ko": "다음에 뭘 할지 신경 쓰지 않고 하고 싶은 만큼 게임할 수 있어요."
+            },
+            {
+              "en": "For me, that's the best way to recharge my batteries.",
+              "ko": "저한테는 그게 재충전하는 가장 좋은 방법이에요."
+            }
+          ]
         }
       ],
-      "hash": "3ded60e1ecd10285",
+      "hash": "dd72ea61a8d2b0e9",
       "originalHash": "d90645ce39f18425",
       "previousSignatures": [
-        "a55f8ed554a64897"
+        "a55f8ed554a64897",
+        "a167b6e71513a19e"
       ]
     },
     {
@@ -581,11 +602,12 @@
           ]
         }
       ],
-      "hash": "408abd76ddd7ee1f",
+      "hash": "7c63987633cae8fc",
       "originalHash": "74b5e88df90cc878",
       "previousSignatures": [
         "eab110ae40f82541",
-        "4865b0708b13c413"
+        "4865b0708b13c413",
+        "02c16d61cfd0e6ed"
       ]
     },
     {
@@ -632,7 +654,8 @@
       "keywords": [
         "gray sofa",
         "games or a nap",
-        "room to stretch out"
+        "lie down",
+        "relax"
       ],
       "parts": [
         {
@@ -641,20 +664,21 @@
         {
           "sentences": [
             {
-              "en": "It's wide enough for me to lie down without bending my knees.",
-              "ko": "무릎을 굽히지 않고 누울 수 있을 만큼 넓어요."
+              "en": "After a long day, I can just lie down there and do nothing for a while.",
+              "ko": "하루를 길게 보내고 나면 거기에 누워 잠깐 아무것도 안 하고 쉴 수 있어요."
             },
             {
-              "en": "That's why it's the most comfortable piece of furniture I own.",
-              "ko": "그래서 제가 가진 가구 중에 소파가 제일 편해요."
+              "en": "It's the perfect place for me to relax.",
+              "ko": "제가 쉬기에는 더없이 좋은 자리예요."
             }
           ]
         }
       ],
-      "hash": "056db5dd3266e59e",
+      "hash": "9e3d0ab0ea39d861",
       "originalHash": "e99da328f7b30880",
       "previousSignatures": [
-        "5cd17300fe1f4f1f"
+        "5cd17300fe1f4f1f",
+        "575edb7fe6df4c34"
       ]
     },
     {
@@ -672,29 +696,22 @@
           "scene": "어릴 때 망가뜨린 소파"
         },
         {
-          "sentences": [
-            {
-              "en": "Now I have a much bigger sofa.",
-              "ko": "지금은 훨씬 큰 소파를 써요."
-            }
-          ]
-        },
-        {
           "scene": "거실의 회색 소파"
         },
         {
           "sentences": [
             {
-              "en": "So the size has changed, but I think the way I use it has changed even more.",
-              "ko": "크기도 달라졌지만, 제가 소파를 쓰는 방식이 더 많이 바뀐 것 같아요."
+              "en": "So I've gone from jumping on a little sofa to relaxing on a much bigger one.",
+              "ko": "예전엔 작은 소파에서 뛰어놀았는데 이제는 훨씬 큰 소파에서 편하게 쉬어요."
             }
           ]
         }
       ],
-      "hash": "ed8dfdabf4c19141",
+      "hash": "d61aee1725daaee3",
       "originalHash": "1eb958eba1de8577",
       "previousSignatures": [
-        "f3bb85b9909ac551"
+        "f3bb85b9909ac551",
+        "e08444c4bed6305e"
       ]
     },
     {
@@ -722,16 +739,21 @@
               "ko": "얼마 전에 그때 일을 만회하고 싶어서 엄마께 새 소파를 사 드렸어요."
             },
             {
-              "en": "She was really touched, and seeing how happy she was made me feel better about that old sofa.",
-              "ko": "엄마가 정말 감동하셨고, 기뻐하시는 모습을 보니 옛날 소파 일이 한결 마음 편해졌어요."
+              "en": "She was really touched.",
+              "ko": "엄마가 정말 감동하셨어요."
+            },
+            {
+              "en": "I feel much better now that I've finally replaced the one I ruined.",
+              "ko": "제가 망가뜨린 소파를 드디어 새것으로 바꿔 드리니 마음이 한결 편해요."
             }
           ]
         }
       ],
-      "hash": "19c5663fefd980d5",
+      "hash": "50b91e98d5b42c5c",
       "originalHash": "5707be6c2bc6d841",
       "previousSignatures": [
-        "8f5f766dcf375dd9"
+        "8f5f766dcf375dd9",
+        "1cb177996ccce50b"
       ]
     },
     {
@@ -740,31 +762,45 @@
       "questionKo": "집에 있을 때 보통 무엇을 하나요? 쉬는 날의 전형적인 루틴을 이야기해 주세요.",
       "keywords": [
         "day off",
-        "gray sofa",
-        "video games",
+        "big TV",
         "lose track of time",
-        "relaxed"
+        "turn off the TV",
+        "take a nap"
       ],
       "parts": [
         {
           "sentences": [
             {
-              "en": "On a day off, I usually spend the afternoon at home.",
-              "ko": "쉬는 날에는 보통 집에서 오후를 보내요."
+              "en": "On my days off, I usually spend the afternoon on the sofa.",
+              "ko": "쉬는 날에는 보통 소파에서 오후를 보내요."
+            },
+            {
+              "en": "First I turn on my big TV and play video games for a while.",
+              "ko": "먼저 큰 TV를 켜고 한동안 게임을 해요."
             }
           ]
         },
         {
-          "scene": "거실의 회색 소파"
+          "scene": "소파에서 하는 게임"
         },
         {
-          "scene": "소파에서 하는 게임"
+          "sentences": [
+            {
+              "en": "When I start to feel sleepy, I turn off the TV and stretch out for a nap.",
+              "ko": "졸리기 시작하면 TV를 끄고 쭉 뻗어서 낮잠을 자요."
+            },
+            {
+              "en": "By the time I wake up, I feel much more relaxed.",
+              "ko": "자고 일어나면 한결 개운해요."
+            }
+          ]
         }
       ],
-      "hash": "8e222f8645a012c8",
+      "hash": "8add71eb5525864e",
       "originalHash": "92f4f054404105ed",
       "previousSignatures": [
-        "b659f084c5752967"
+        "b659f084c5752967",
+        "825f7dcd7a737da6"
       ]
     },
     {
@@ -792,17 +828,18 @@
               "ko": "길을 따라 바라보면 조깅하는 사람들이 산책하는 사람들을 지나가는 모습이 보여요."
             },
             {
-              "en": "Even when I go there alone, seeing all those people makes me feel like I have company.",
-              "ko": "혼자 가도 그렇게 사람들과 함께 걷고 뛰다 보면 누군가와 같이 운동하는 기분이 들어요."
+              "en": "Even when I go alone, seeing other people out there makes me feel like I have company.",
+              "ko": "혼자 가도 운동하는 사람들이 보이면 누군가와 함께 있는 기분이 들어요."
             }
           ]
         }
       ],
-      "hash": "cfba7f1a3ed93de6",
+      "hash": "bedd2bfc665db23d",
       "originalHash": "3cb0476064f6885a",
       "previousSignatures": [
         "9434e160aeccee24",
-        "2c333e5a15edf820"
+        "2c333e5a15edf820",
+        "7287e73905658654"
       ]
     },
     {
@@ -941,7 +978,8 @@
         "Central Park",
         "music",
         "ran into someone",
-        "apology"
+        "apology",
+        "earphones"
       ],
       "parts": [
         {
@@ -966,54 +1004,68 @@
               "ko": "괜찮다고 말씀하실 때까지 계속 사과했어요."
             },
             {
-              "en": "I still enjoy running with music, but that moment comes back to me whenever I need a reminder to look up.",
-              "ko": "지금도 음악을 들으며 뛰는 걸 좋아하지만, 앞을 잘 봐야겠다고 생각할 때면 그때 일이 떠올라요."
+              "en": "After that, I realized I should be more careful when I run with my earphones on.",
+              "ko": "그 일을 겪고 나서 이어폰을 끼고 뛸 때는 더 조심해야겠다고 생각했어요."
             }
           ]
         }
       ],
-      "hash": "e4a8a48def79e160",
+      "hash": "376d96bbd258faab",
       "originalHash": "4b611d6a6d99b175",
       "previousSignatures": [
-        "0dfe6156414ce8fb"
+        "0dfe6156414ce8fb",
+        "3ef10bdda42b6f48"
       ]
     },
     {
       "title": "Geography Description",
       "question": "Describe the geography of your country. What does the landscape look like?",
       "questionKo": "우리나라의 지리를 설명해 주세요. 경치는 어떤 모습인가요?",
-      "hash": "056d1e367265df25",
+      "hash": "e890b2b12f0b115a",
       "keywords": [
         "peninsula",
         "sea on three sides",
         "mountains",
-        "autumn leaves",
-        "seasons"
+        "Gangwon-do",
+        "view from the ladder"
       ],
-      "sentences": [
+      "originalHash": "3b5f524c97057425",
+      "parts": [
         {
-          "en": "South Korea is on a peninsula in East Asia, so the sea is on three sides of the country.",
-          "ko": "한국은 동아시아의 반도에 있어서 삼면이 바다예요."
+          "sentences": [
+            {
+              "en": "South Korea is on a peninsula in East Asia, with the sea on three sides.",
+              "ko": "한국은 동아시아의 반도에 있어서 삼면이 바다예요."
+            },
+            {
+              "en": "Inland, you see mountains almost everywhere.",
+              "ko": "내륙에서는 어딜 가든 산을 볼 수 있어요."
+            },
+            {
+              "en": "I love seeing them in the fall, when the leaves change color.",
+              "ko": "저는 단풍이 드는 가을에 산을 보는 걸 좋아해요."
+            }
+          ]
         },
         {
-          "en": "What you notice inland is how mountainous it is.",
-          "ko": "내륙에서는 산이 참 많다는 게 눈에 띄어요."
+          "scene": "강원도 사과 농장"
         },
         {
-          "en": "You see mountains in so many places, and the view changes with the seasons.",
-          "ko": "곳곳에서 산을 볼 수 있고, 그 풍경은 계절마다 달라져요."
-        },
-        {
-          "en": "My favorite time to see them is in the fall, when the leaves turn different colors.",
-          "ko": "저는 나뭇잎이 여러 색으로 물드는 가을의 산을 가장 좋아해요."
-        },
-        {
-          "en": "When I picture Korea, I think of that long coastline and mountains that look different throughout the year.",
-          "ko": "제가 떠올리는 한국의 모습은 긴 해안선과 한 해 동안 표정이 바뀌는 산들이에요."
+          "sentences": [
+            {
+              "en": "From up there, I could see the mountains beyond the orchard.",
+              "ko": "사다리 위에서는 과수원 너머로 산들이 보였어요."
+            },
+            {
+              "en": "The scenery was absolutely breathtaking.",
+              "ko": "경치가 정말 숨이 멎을 만큼 아름다웠어요."
+            }
+          ]
         }
       ],
-      "paragraphBreak": 2,
-      "originalHash": "3b5f524c97057425"
+      "previousSignatures": [
+        "fcfdfe74d428b6f4"
+      ]
     },
     {
       "title": "Neighboring Countries",
@@ -1030,20 +1082,20 @@
         {
           "sentences": [
             {
-              "en": "Two countries close to Korea are China and Japan, and I think of them in different ways.",
-              "ko": "한국과 가까운 나라로 중국과 일본이 있는데, 두 나라를 생각할 때 떠오르는 게 달라요."
+              "en": "Two of Korea's neighbors are China and Japan.",
+              "ko": "한국의 이웃 나라로는 중국과 일본이 있어요."
             },
             {
-              "en": "I went to China on a business trip, and what I remember seeing was tall buildings and expensive cars.",
-              "ko": "중국에는 출장을 갔는데, 높은 건물과 비싼 차를 본 게 기억나요."
+              "en": "I went to China on a business trip and saw tall buildings and expensive cars.",
+              "ko": "중국에 출장을 가서 높은 건물과 비싼 차를 봤어요."
             },
             {
-              "en": "It gave me a sense of how fast parts of the country had developed, and it also made me think about the gap between rich and poor.",
-              "ko": "일부 지역이 얼마나 빠르게 발전했는지 느꼈고, 빈부 격차도 생각하게 됐어요."
+              "en": "What struck me was how fast the country had grown, but I also thought about the gap between rich and poor.",
+              "ko": "얼마나 빠르게 성장했는지가 인상적이었지만 빈부 격차에 대해서도 생각했어요."
             },
             {
-              "en": "Japan brings back some happy memories for me.",
-              "ko": "일본을 생각하면 즐거웠던 기억이 떠올라요."
+              "en": "Japan is close enough for a short family trip.",
+              "ko": "일본은 가족끼리 짧게 여행을 다녀올 수 있을 만큼 가까워요."
             }
           ]
         },
@@ -1053,20 +1105,17 @@
         {
           "sentences": [
             {
-              "en": "At the same time, Korea's history with Japan is painful, and I feel sad when I think about it.",
-              "ko": "한편으로는 일본과의 역사에 아픈 일들이 있어서 그걸 떠올리면 슬퍼요."
-            },
-            {
-              "en": "Both feelings are part of how I see our neighbor.",
-              "ko": "저는 이웃 나라인 일본을 생각하면 그 두 가지 감정을 함께 느껴요."
+              "en": "I have happy memories of that trip, but I also feel sad when I think about Korea's history with Japan.",
+              "ko": "그 여행은 즐겁게 기억하지만 일본과의 역사를 생각하면 슬픈 마음도 들어요."
             }
           ]
         }
       ],
-      "hash": "f6423d6fcb3b91b0",
+      "hash": "0b2fe3d8b6241baa",
       "originalHash": "113a97bab8f86a94",
       "previousSignatures": [
-        "56a5a4c090916529"
+        "56a5a4c090916529",
+        "1389bca512ddf147"
       ]
     },
     {
@@ -1180,12 +1229,12 @@
         {
           "sentences": [
             {
-              "en": "I couldn't read Japanese, so I wasn't sure where to go or what medicine to buy.",
-              "ko": "일본어를 읽지 못해서 어디로 가야 할지, 무슨 약을 사야 할지 몰랐어요."
+              "en": "I couldn't read Japanese, so I didn't know what medicine to buy.",
+              "ko": "일본어를 읽지 못해서 무슨 약을 사야 할지 몰랐어요."
             },
             {
-              "en": "I asked for help at the hotel front desk, and they gave me directions.",
-              "ko": "호텔 프런트에 도움을 청했더니 길을 알려 줬어요."
+              "en": "I asked for help at the front desk, and they told me where to go.",
+              "ko": "프런트에 도움을 청했더니 어디로 가면 되는지 알려 줬어요."
             }
           ]
         },
@@ -1198,16 +1247,23 @@
         {
           "sentences": [
             {
-              "en": "Ever since then, I've carried some basic medicine when I travel abroad.",
-              "ko": "그 뒤로는 해외에 갈 때 상비약을 챙겨요."
+              "en": "I felt much better the next morning.",
+              "ko": "다음 날 아침에는 훨씬 나아졌어요."
+            },
+            {
+              "en": "Now I always carry some basic medicine when I travel abroad.",
+              "ko": "지금은 해외여행을 갈 때마다 상비약을 챙겨요."
             }
           ]
         }
       ],
-      "hash": "16380796a917d3ff",
+      "hash": "e3548e106da9d013",
       "originalHash": "4733326b9a8e05af",
       "previousSignatures": [
-        "cbb63ffd6e416e9c"
+        "cbb63ffd6e416e9c",
+        "08977bd400519e3b",
+        "c192a198ff1651be",
+        "7e725fe8997e97d7"
       ]
     },
     {
@@ -1219,7 +1275,8 @@
         "clinic at work",
         "usual tests",
         "normal results",
-        "186 centimeters"
+        "186 centimeters",
+        "taller again"
       ],
       "parts": [
         {
@@ -1229,28 +1286,35 @@
           "sentences": [
             {
               "en": "At my last checkup, they ran the usual tests and measured my height.",
-              "ko": "지난 검진에서는 평소처럼 검사를 받고 키도 쟀어요."
+              "ko": "지난 검진 때는 평소처럼 검사를 받고 키도 쟀어요."
             },
             {
-              "en": "Everything came back normal, which was a relief.",
+              "en": "Everything came back normal, so I was relieved.",
               "ko": "검사 결과가 모두 정상이라 안심했어요."
             },
             {
-              "en": "What surprised me was my height.",
-              "ko": "놀라웠던 건 제 키였어요."
+              "en": "The one thing that surprised me was my height.",
+              "ko": "딱 하나 놀랐던 건 제 키였어요."
             },
             {
-              "en": "I was 186 centimeters tall.",
-              "ko": "186센티미터가 나왔거든요."
+              "en": "It seems to go up a little every year, and this time I was 186 centimeters tall.",
+              "ko": "해마다 조금씩 크는 것 같은데 이번에는 186센티미터가 나왔어요."
             },
             {
-              "en": "Now I'm curious what the number will be next year.",
-              "ko": "내년엔 몇 센티미터가 나올지 궁금해요."
+              "en": "I looked at the number and thought, \"Wait, did I get taller again?\"",
+              "ko": "숫자를 보고 ‘잠깐, 나 또 컸나?’ 싶었어요."
+            },
+            {
+              "en": "Now I'm curious about next year's checkup.",
+              "ko": "벌써 내년 검진 결과가 궁금해요."
             }
           ]
         }
       ],
-      "hash": "a43507e0626fa639"
+      "hash": "1a8e0132a96feaff",
+      "previousSignatures": [
+        "7258ae4ca5d31802"
+      ]
     },
     {
       "title": "Childhood Visit to the Dentist - IH",
@@ -1260,34 +1324,40 @@
       "keywords": [
         "dentist",
         "drill",
-        "waiting",
-        "LEGO"
+        "waiting for it to be over",
+        "LEGO",
+        "what to build"
       ],
       "sentences": [
         {
-          "en": "When I was a kid, my mom used to take me to the dentist to have my teeth treated.",
-          "ko": "어릴 때는 엄마가 치아 치료를 받으러 저를 치과에 데려가셨어요."
+          "en": "When I was a kid, my mom used to take me to the dentist, and I hated going.",
+          "ko": "어렸을 때 엄마가 치과에 데려가시곤 했는데 저는 가는 게 정말 싫었어요."
         },
         {
-          "en": "The sound of the drill scared me the most.",
-          "ko": "드릴 소리가 제일 무서웠어요."
+          "en": "I remember one visit when I had to get a tooth treated.",
+          "ko": "치아 치료를 받으러 갔던 날이 기억나요."
         },
         {
-          "en": "As soon as I heard it, I'd tense up and wish I could go home.",
-          "ko": "그 소리만 들리면 몸이 굳고 집에 가고 싶었어요."
+          "en": "As soon as I heard the drill, I tensed up.",
+          "ko": "드릴 소리가 들리자마자 몸이 굳었어요."
         },
         {
-          "en": "After the appointment, my mom would buy me a LEGO set.",
-          "ko": "진료가 끝나면 엄마가 레고를 사 주셨어요."
+          "en": "I just sat there waiting for it to be over.",
+          "ko": "그냥 의자에 앉아 치료가 끝나기만 기다렸어요."
         },
         {
-          "en": "By the time we got home, I'd be thinking about what to build instead of how scared I'd been.",
-          "ko": "집에 도착할 때쯤이면 치과에서 얼마나 무서웠는지는 잊고 레고로 뭘 만들지 생각하곤 했어요."
+          "en": "After the appointment, my mom bought me a LEGO set.",
+          "ko": "치료가 끝나고 엄마가 레고를 사 주셨어요."
+        },
+        {
+          "en": "By the time we got home, I was already thinking about what to build.",
+          "ko": "집에 도착할 때쯤에는 벌써 뭘 만들까 생각하고 있었어요."
         }
       ],
-      "hash": "242c2141d7e52bb4",
+      "hash": "76ac940097f5bf14",
       "previousSignatures": [
-        "0ba28ca42a14f423"
+        "0ba28ca42a14f423",
+        "e5a0cc2ac6e1dc27"
       ]
     },
     {
@@ -1296,12 +1366,32 @@
       "questionKo": "사람들은 보통 다양한 목적으로 약속이나 예약을 합니다. 어떤 약속이냐에 따라 어떤 장소에 가시는지 말씀해 주세요.",
       "originalHash": "2d5888306042a422",
       "keywords": [
-        "clinic at work",
-        "annual checkup",
+        "depends on what it's for",
         "dentist",
-        "dental treatment"
+        "two times",
+        "clinic at work",
+        "annual checkup"
       ],
       "parts": [
+        {
+          "sentences": [
+            {
+              "en": "The place I go depends on what the appointment is for.",
+              "ko": "무슨 예약이냐에 따라 가는 곳이 달라요."
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "en": "If I need to get a tooth treated, I make an appointment with my dentist.",
+              "ko": "치아를 치료받아야 할 때는 제가 다니는 치과에 예약해요."
+            }
+          ]
+        },
+        {
+          "scene": "예약 전 일정 확인"
+        },
         {
           "scene": "사내 의원 건강검진"
         },
@@ -1309,20 +1399,16 @@
           "sentences": [
             {
               "en": "It's convenient because I can get there without leaving work.",
-              "ko": "회사를 나가지 않고도 갈 수 있어서 편해요."
-            },
-            {
-              "en": "For anything to do with my teeth, I make an appointment with a dentist.",
-              "ko": "치아에 문제가 있으면 치과에 예약해요."
-            },
-            {
-              "en": "I go there for dental checkups and treatment.",
-              "ko": "거기서 치아 검진이나 치료를 받아요."
+              "ko": "회사 밖으로 나가지 않고 갈 수 있어서 편해요."
             }
           ]
         }
       ],
-      "hash": "3b826056930516dc"
+      "hash": "a90ed5467ec4757f",
+      "previousSignatures": [
+        "3d71f0ef8045a36e",
+        "9ae546815056a404"
+      ]
     },
     {
       "title": "Appointment Routine - IH",
@@ -1331,34 +1417,45 @@
       "originalHash": "52cc150894f15f52",
       "keywords": [
         "calendar",
-        "two times",
-        "call the clinic",
+        "first choice",
+        "another time",
         "what to bring",
-        "reminder"
+        "reminder",
+        "reschedule"
       ],
-      "sentences": [
+      "hash": "c93e7b568ddd6c66",
+      "parts": [
         {
-          "en": "When I need to make an appointment, I check my calendar first.",
-          "ko": "예약을 잡을 때는 먼저 일정을 확인해요."
+          "scene": "예약 전 일정 확인"
         },
         {
-          "en": "I pick two times that work for me and call the clinic.",
-          "ko": "갈 수 있는 시간 두 개를 고르고 병원에 전화해요."
-        },
-        {
-          "en": "If the first time is taken, I ask about the other one.",
-          "ko": "첫 번째 시간이 이미 찼으면 다른 시간도 가능한지 물어봐요."
-        },
-        {
-          "en": "Once we agree on a time, I ask if I need to bring anything.",
-          "ko": "시간을 정하고 나면 챙겨 갈 게 있는지 물어봐요."
-        },
-        {
-          "en": "Then I put it in my calendar and set a reminder.",
-          "ko": "그다음 달력에 적고 알림을 설정해요."
+          "sentences": [
+            {
+              "en": "When I call the clinic, I ask for my first choice.",
+              "ko": "병원에 전화하면 가장 원하는 시간부터 물어봐요."
+            },
+            {
+              "en": "If it's taken, I ask about the other time.",
+              "ko": "이미 예약이 찼으면 두 번째 시간도 가능한지 물어봐요."
+            },
+            {
+              "en": "Once we settle on a time, I ask if I need to bring anything.",
+              "ko": "시간을 정하고 나면 챙겨 갈 게 있는지 물어봐요."
+            },
+            {
+              "en": "I put it in my calendar and set a reminder.",
+              "ko": "그 자리에서 일정에 넣고 알림을 설정해요."
+            },
+            {
+              "en": "If something comes up, I call back as soon as I can to ask for another time.",
+              "ko": "다른 일이 생기면 최대한 빨리 다시 전화해서 시간을 바꿀 수 있는지 물어봐요."
+            }
+          ]
         }
       ],
-      "hash": "77647e36ed1cdfec"
+      "previousSignatures": [
+        "f4d166ef9964131c"
+      ]
     }
   ],
   "drills": {
@@ -1515,6 +1612,17 @@
         "text": "Tell me about a time those snacks affected your movie night. What did you miss?"
       },
       "retryHint": "간식을 먹고 자리를 뜬 일과 놓친 장면을 이어 보세요."
+    },
+    "예약 전 일정 확인": {
+      "first": {
+        "type": "ROUTINE",
+        "text": "What do you do before you call to make an appointment?"
+      },
+      "second": {
+        "type": "ROLEPLAY",
+        "text": "You're calling the dentist. The time you want is taken. What would you say?"
+      },
+      "retryHint": "처음 원했던 시간을 말한 뒤 가능한 다른 시간을 물어보세요."
     }
   }
 }

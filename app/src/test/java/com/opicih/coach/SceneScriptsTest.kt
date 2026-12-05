@@ -100,6 +100,30 @@ class SceneScriptsTest {
         }
     }
 
+    @Test fun importedAppointmentRefreshesOnlyItsPreviouslyAdoptedBundledScene() {
+        val item = scenes.single { it.title == "Routine Health Checkup - IH" }
+        val imported = ScriptEntity(id = 42, topic = "Appointments", title = item.title, question = item.question,
+            original = "My own original.", source = ContentSource.USER_IMPORT.name, masteryScore = 75)
+        assertSame(imported, imported.installScene(item))
+        val previous = imported.copy(
+            sceneText = "I go to the clinic at work for my annual checkup. At my last checkup, they ran the usual tests and measured my height. Everything came back normal, which was a relief. What surprised me was my height. I was 186 centimeters tall. Now I'm curious what the number will be next year.",
+            sceneMeaning = "저는 매년 건강검진을 받으러 사내 의원에 가요. 지난 검진에서는 평소처럼 검사를 받고 키도 쟀어요. 검사 결과가 모두 정상이라 안심했어요. 놀라웠던 건 제 키였어요. 186센티미터가 나왔거든요. 내년엔 몇 센티미터가 나올지 궁금해요.",
+            sceneKeywords = "clinic at work\nusual tests\nnormal results\n186 centimeters",
+            activeVersion = ScriptVersion.SCENE.name,
+        )
+        val refreshed = previous.installScene(item)
+        assertEquals(item.answerText(), refreshed.studyText)
+        assertEquals(imported.original, refreshed.original)
+        assertEquals(imported.source, refreshed.source)
+        assertEquals(imported.masteryScore, refreshed.masteryScore)
+        assertSame(refreshed, refreshed.installScene(item))
+        val switched = previous.copy(activeVersion = ScriptVersion.ORIGINAL.name).installScene(item)
+        assertEquals(imported.original, switched.studyText)
+        assertEquals(item.answerText(), switched.sceneText)
+        val edited = previous.copy(sceneMeaning = "내가 쓴 번역")
+        assertSame(edited, edited.installScene(item))
+    }
+
     @Test fun everySharedSceneIsUsedIntactByMultipleQuestions() {
         val file = BundledSegments.parse(asset("scene_scripts.json"))
         val uses = scenes.flatMap { item -> item.parts.mapNotNull { part -> part.scene?.let { it to item } } }

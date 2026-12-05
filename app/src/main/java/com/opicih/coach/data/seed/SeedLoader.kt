@@ -72,8 +72,10 @@ internal fun curatedReuseQuestions(script: ScriptEntity, seed: List<SeedScript>,
 
 /** Refresh only a known shipped combination of English, translation and cues, including after restore. */
 internal fun ScriptEntity.installScene(item: BundledItem): ScriptEntity {
-    if (title != item.title || question != item.question ||
-        source !in setOf(ContentSource.SEED_USER.name, ContentSource.AI_SAMPLE.name)) return this
+    if (title != item.title || question != item.question) return this
+    // An imported original may already have a bundled scene. Refresh it only if its full signature matches below.
+    val importWithScene = source == ContentSource.USER_IMPORT.name && sceneText != null
+    if (!importWithScene && source !in setOf(ContentSource.SEED_USER.name, ContentSource.AI_SAMPLE.name)) return this
     val text = item.answerText()
     if (sceneText == text) return this
     if (sceneText != null) {
