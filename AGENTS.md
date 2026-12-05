@@ -22,7 +22,7 @@ Use four-space indentation, `PascalCase` for types and composables, and `lowerCa
 
 ## Testing Guidelines
 
-Use JUnit 4 and name test classes `*Test` with descriptive method names. To run one class, append `--tests 'com.opicih.coach.RetakeEngineTest'` to the unit test command. Cover changed behavior and edge cases. For Room changes, commit the exported schema and update `MigrationTest` to verify the upgrade and preservation of existing data. Verify UI flows on the Android 16 `opic_verify` emulator.
+Use JUnit 4 and name test classes `*Test` with descriptive method names. To run one class, append `--tests 'com.opicih.coach.OfficialRetakeBoundaryTest'` to the unit test command. Cover changed behavior and edge cases. For Room changes, commit the exported schema and update `MigrationTest` to verify the upgrade and preservation of existing data. Verify UI flows on the Android 16 `opic_verify` emulator.
 
 ## Commit & Pull Request Guidelines
 
