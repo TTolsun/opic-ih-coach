@@ -119,4 +119,15 @@ class AiOnDemandTest {
         assertTrue(PracticeRepository.canEvaluateWithAi(saved))
         assertTrue(saved.feedback.limits.contains(CapturePolicy.ON_REQUEST_NOTE))
     }
+
+    @Test fun theResultSaysWhyThereIsNoAiButton() = runBlocking {
+        val oneWord = PracticeRepository.analyze(request("Hello."), ai = null)
+        assertTrue(PracticeRepository.aiUnavailableReason(oneWord, aiOn = true, canTranscribe = true)!!.contains("1개뿐"))
+        val long = PracticeRepository.analyze(request("Last weekend I went to the library and I saw a friend there."), ai = null)
+        assertNull(PracticeRepository.aiUnavailableReason(long, aiOn = true, canTranscribe = false))
+        assertTrue(PracticeRepository.aiUnavailableReason(long, aiOn = false, canTranscribe = true)!!.contains("AI 사용"))
+        val recording = PracticeRepository.analyze(request("").copy(audioPath = "a.wav", pauses = PauseMetrics(10_000, 8_000, 0, 0, 300)), ai = null)
+        assertTrue(PracticeRepository.aiUnavailableReason(recording, aiOn = true, canTranscribe = false)!!.contains("전사"))
+        assertNull(PracticeRepository.aiUnavailableReason(recording, aiOn = true, canTranscribe = true))
+    }
 }

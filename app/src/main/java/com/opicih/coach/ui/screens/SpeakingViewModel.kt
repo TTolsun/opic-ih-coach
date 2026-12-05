@@ -68,6 +68,8 @@ data class SpeakingUi(
     /** The shown result was analysed locally and can be sent to the AI on request. */
     val aiAvailable: Boolean = false,
     val aiRunning: Boolean = false,
+    /** Why the AI button is not shown for this result; null when it is (or the result is from the AI). */
+    val aiHint: String? = null,
 )
 
 class SpeakingViewModel(private val c: AppContainer, private val capture: SpeakingCapture) : ViewModel() {
@@ -114,7 +116,8 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
             c.settings.flow.collect { s ->
                 latestSettings = s
                 // Turning the AI on or off in settings shows or hides the button for the result on screen.
-                _ui.update { it.copy(captureMode = s.captureMode, aiAvailable = it.result?.let { r -> aiAvailableFor(r, s) } ?: false) }
+                _ui.update { it.copy(captureMode = s.captureMode, aiAvailable = it.result?.let { r -> aiAvailableFor(r, s) } ?: false,
+                    aiHint = it.result?.let { r -> aiHintFor(r, s) }) }
             }
         }
     }
@@ -428,7 +431,7 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
             _ui.update {
                 it.copy(
                     phase = Phase.RESULT, result = a, check = check, reviewDueEpochDay = reviewDate, transferUnavailable = false,
-                    aiAvailable = aiAvailableFor(a, st), aiRunning = false,
+                    aiAvailable = aiAvailableFor(a, st), aiHint = aiHintFor(a, st), aiRunning = false,
                     error = warning,
                 )
             }
@@ -455,8 +458,10 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
      * [PracticeRepository.canEvaluateWithAi]), and a recording without text can be transcribed.
      */
     private fun aiAvailableFor(a: AnalyzedAttempt, s: Settings): Boolean =
-        c.realAi(s) != null && PracticeRepository.canEvaluateWithAi(a) &&
-            (!PracticeRepository.needsTranscript(a) || c.transcriber(s) != null)
+        a.feedback.source != "AI" && aiHintFor(a, s) == null
+
+    private fun aiHintFor(a: AnalyzedAttempt, s: Settings): String? =
+        PracticeRepository.aiUnavailableReason(a, aiOn = c.realAi(s) != null, canTranscribe = c.transcriber(s) != null)
 
     /** The request the shown result was saved with, so the AI evaluation is asked for exactly that answer. */
     private class SavedRequest(val attemptId: Long, val req: PracticeRepository.Request, val examEpochDay: Long?)
@@ -487,7 +492,7 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
                     onSuccess = { updated ->
                         if (updated == null) now.copy(aiRunning = false, aiAvailable = false, error = "이 기록이 바뀌어 AI 분석 결과를 저장하지 않았습니다.")
                         else now.copy(
-                            result = updated, aiRunning = false, aiAvailable = aiAvailableFor(updated, st),
+                            result = updated, aiRunning = false, aiAvailable = aiAvailableFor(updated, st), aiHint = aiHintFor(updated, st),
                             // Frame use and ladder level are judged from the text, which a transcription just filled in.
                             check = now.question?.let { q -> checkFor(now, q, updated.attempt.transcript, updated) } ?: now.check,
                             error = updated.aiError?.let { e -> "AI 평가 실패: $e (받아쓴 내용과 로컬 분석은 저장했습니다)" },

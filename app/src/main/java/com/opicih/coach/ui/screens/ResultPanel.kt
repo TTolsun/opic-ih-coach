@@ -164,6 +164,12 @@ internal fun ResultPanel(r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewMod
             }
             Text("몇 초가 걸리고 API 사용량이 듭니다.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (!isAi) {
+            // Say why there is no AI button instead of leaving the learner to look for it.
+            ui.aiHint?.let {
+                Spacer(Modifier.height(12.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
 
         Spacer(Modifier.height(12.dp))
