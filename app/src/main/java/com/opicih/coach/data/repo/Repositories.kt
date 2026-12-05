@@ -320,11 +320,13 @@ class PracticeRepository(private val db: AppDatabase) {
 
         /**
          * Why the result card cannot offer the AI for [saved], in words for the learner, or null when it can (or the
-         * result already came from the AI). [aiOn]: the AI is set up; [canTranscribe]: recordings can be transcribed.
+         * result already came from the AI). [aiOn]: AI use and text consent are on; [hasKey]: a Gemini key is saved;
+         * [canTranscribe]: recordings can be transcribed.
          */
-        fun aiUnavailableReason(saved: AnalyzedAttempt, aiOn: Boolean, canTranscribe: Boolean): String? = when {
+        fun aiUnavailableReason(saved: AnalyzedAttempt, aiOn: Boolean, hasKey: Boolean, canTranscribe: Boolean): String? = when {
             saved.feedback.source == "AI" -> null
             !aiOn -> "설정 → AI · Gemini에서 'AI 사용'과 '답변 텍스트 전송 동의'를 켜면 AI로 분석할 수 있습니다."
+            !hasKey -> "설정 → AI · Gemini에 Gemini API 키를 저장하면 AI로 분석할 수 있습니다."
             needsTranscript(saved) ->
                 if (canTranscribe) null else "설정에서 '녹음 파일을 Gemini로 전사'와 '원본 음성 외부 전송 동의'를 켜면 받아쓰고 분석할 수 있습니다."
             saved.feedback.errors.any { it.key == "question_echo" } -> "질문을 그대로 읽은 답변이라 AI로 분석하지 않습니다."

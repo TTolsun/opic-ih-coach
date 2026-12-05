@@ -122,12 +122,13 @@ class AiOnDemandTest {
 
     @Test fun theResultSaysWhyThereIsNoAiButton() = runBlocking {
         val oneWord = PracticeRepository.analyze(request("Hello."), ai = null)
-        assertTrue(PracticeRepository.aiUnavailableReason(oneWord, aiOn = true, canTranscribe = true)!!.contains("1개뿐"))
+        assertTrue(PracticeRepository.aiUnavailableReason(oneWord, aiOn = true, hasKey = true, canTranscribe = true)!!.contains("1개뿐"))
         val long = PracticeRepository.analyze(request("Last weekend I went to the library and I saw a friend there."), ai = null)
-        assertNull(PracticeRepository.aiUnavailableReason(long, aiOn = true, canTranscribe = false))
-        assertTrue(PracticeRepository.aiUnavailableReason(long, aiOn = false, canTranscribe = true)!!.contains("AI 사용"))
+        assertNull(PracticeRepository.aiUnavailableReason(long, aiOn = true, hasKey = true, canTranscribe = false))
+        assertTrue(PracticeRepository.aiUnavailableReason(long, aiOn = false, hasKey = true, canTranscribe = true)!!.contains("AI 사용"))
+        assertTrue(PracticeRepository.aiUnavailableReason(long, aiOn = true, hasKey = false, canTranscribe = false)!!.contains("API 키"))
         val recording = PracticeRepository.analyze(request("").copy(audioPath = "a.wav", pauses = PauseMetrics(10_000, 8_000, 0, 0, 300)), ai = null)
-        assertTrue(PracticeRepository.aiUnavailableReason(recording, aiOn = true, canTranscribe = false)!!.contains("전사"))
-        assertNull(PracticeRepository.aiUnavailableReason(recording, aiOn = true, canTranscribe = true))
+        assertTrue(PracticeRepository.aiUnavailableReason(recording, aiOn = true, hasKey = true, canTranscribe = false)!!.contains("전사"))
+        assertNull(PracticeRepository.aiUnavailableReason(recording, aiOn = true, hasKey = true, canTranscribe = true))
     }
 }
