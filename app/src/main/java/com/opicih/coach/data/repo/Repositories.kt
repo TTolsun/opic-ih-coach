@@ -319,6 +319,23 @@ class PracticeRepository(private val db: AppDatabase) {
                 saved.metrics.discourse.wordCount >= AI_MIN_WORDS && saved.feedback.errors.none { it.key == "question_echo" })
 
         /**
+         * Why the result card cannot offer the AI for [saved], in words for the learner, or null when it can (or the
+         * result already came from the AI). [aiOn]: AI use and text consent are on; [hasKey]: a Gemini key is saved;
+         * [canTranscribe]: recordings can be transcribed.
+         */
+        fun aiUnavailableReason(saved: AnalyzedAttempt, aiOn: Boolean, hasKey: Boolean, canTranscribe: Boolean): String? = when {
+            saved.feedback.source == "AI" -> null
+            !aiOn -> "설정 → AI · Gemini에서 'AI 사용'과 '답변 텍스트 전송 동의'를 켜면 AI로 분석할 수 있습니다."
+            !hasKey -> "설정 → AI · Gemini에 Gemini API 키를 저장하면 AI로 분석할 수 있습니다."
+            needsTranscript(saved) ->
+                if (canTranscribe) null else "설정에서 '녹음 파일을 Gemini로 전사'와 '원본 음성 외부 전송 동의'를 켜면 받아쓰고 분석할 수 있습니다."
+            saved.feedback.errors.any { it.key == "question_echo" } -> "질문을 그대로 읽은 답변이라 AI로 분석하지 않습니다."
+            saved.metrics.discourse.wordCount < AI_MIN_WORDS ->
+                "인식된 단어가 ${saved.metrics.discourse.wordCount}개뿐이라 AI로 분석하지 않습니다. ${AI_MIN_WORDS}단어 이상 말하면 AI 분석 버튼이 나옵니다."
+            else -> null
+        }
+
+        /**
          * The script's mastery and SRS step after this answer, starting from the script as it was before it
          * ([Request.script]). Null when the answer does not grade the script. lastReviewedAt is left to the caller.
          */

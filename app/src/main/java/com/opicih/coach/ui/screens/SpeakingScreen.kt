@@ -120,7 +120,7 @@ fun SpeakingScreen(
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_STOP) { vm.onBackground(); vm.stopAudio() }
-            if (e == Lifecycle.Event.ON_RESUME) vm.refreshFrames()
+            if (e == Lifecycle.Event.ON_RESUME) { vm.refreshFrames(); vm.refreshAiState() }
         }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
