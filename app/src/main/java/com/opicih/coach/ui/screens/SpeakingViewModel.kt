@@ -414,6 +414,9 @@ class SpeakingViewModel(private val c: AppContainer, private val capture: Speaki
         res.onSuccess { a ->
             // The saved attempt now owns the recording, including while the review date is being loaded.
             untranscribed = null
+            // An AI evaluation still running for the previous answer would block the button for this one. Cancelling
+            // it is safe: its database write is one transaction, so it either finished or did not happen.
+            aiJob?.cancel()
             savedRequest = SavedRequest(a.attempt.id, req, examEpochDay)
             val check = checkFor(u, q, transcript, a)
             val reviewDate = if (u.mode == PracticeMode.FREE) c.dao.speakingReviewDate(q.text) else null
