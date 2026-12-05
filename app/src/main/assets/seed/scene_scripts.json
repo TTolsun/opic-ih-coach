@@ -1251,18 +1251,19 @@
               "ko": "다음 날 아침에는 훨씬 나아졌어요."
             },
             {
-              "en": "Since then, I always carry some basic medicine when I travel abroad.",
-              "ko": "그 뒤로는 해외여행을 갈 때마다 상비약을 챙겨요."
+              "en": "Now I always carry some basic medicine when I travel abroad.",
+              "ko": "지금은 해외여행을 갈 때마다 상비약을 챙겨요."
             }
           ]
         }
       ],
-      "hash": "4a8eada03be15b6a",
+      "hash": "e3548e106da9d013",
       "originalHash": "4733326b9a8e05af",
       "previousSignatures": [
         "cbb63ffd6e416e9c",
         "08977bd400519e3b",
-        "c192a198ff1651be"
+        "c192a198ff1651be",
+        "7e725fe8997e97d7"
       ]
     },
     {
