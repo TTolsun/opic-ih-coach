@@ -65,7 +65,7 @@ class BundledRevisionRefreshTest {
         val scripts = Json.decodeFromString(SeedScripts.serializer(), asset.readText()).scripts
         val pilot = scripts.filter { it.refreshRevisions }
 
-        assertEquals(23, scripts.size)
+        assertEquals(23, scripts.count { it.introducedIn == 1 })
         assertEquals(mapOf("Home & Furniture" to 5, "Overseas Travel" to 2), pilot.groupingBy { it.topic }.eachCount())
         assertTrue(pilot.all { it.ihTarget.isNotBlank() && it.short.length in 1 until it.ihTarget.length && it.keywords.isNotEmpty() })
         assertTrue(pilot.filter { it.topic == "Overseas Travel" }.all { it.ihTarget.startsWith("Last summer, I went to Osaka, Japan.") })

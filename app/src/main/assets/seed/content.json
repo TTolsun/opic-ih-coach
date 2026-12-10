@@ -8,7 +8,9 @@
     {"id": "S6", "titleKo": "중국 출장", "summary": "고층 빌딩, 고급차, 빈부격차", "tags": "work,travel", "reusableFor": "지리, 직장, 출장, 사회 이슈"},
     {"id": "S7", "titleKo": "회색 소파와 게임", "summary": "거실 회색 소파, 큰 TV 게임, lose track of time, recharge", "tags": "home,hobby", "reusableFor": "집, 휴가, 루틴, 취미, 가전/기술"},
     {"id": "S8", "titleKo": "라라랜드", "summary": "좋아하는 로맨스 뮤지컬 영화, 꿈과 현실 사이에서 고민하는 두 주인공, 음악과 춤", "tags": "movie,music", "reusableFor": "영화, 공연, 음악, 좋아하는 배우"},
-    {"id": "S9", "titleKo": "군대 시절 Rain → 지금 BTS", "summary": "군대 시절 댄스 음악과 비(Rain)의 'Rainism'을 좋아함, 들으면 춤추는 기분, 지금은 BTS를 들음", "tags": "music,past", "reusableFor": "음악, 취향 변화, 과거와 현재 비교, 군대"}
+    {"id": "S9", "titleKo": "군대 시절 Rain → 지금 BTS", "summary": "군대 시절 댄스 음악과 비(Rain)의 'Rainism'을 좋아함, 들으면 춤추는 기분, 지금은 BTS를 들음", "tags": "music,past", "reusableFor": "음악, 취향 변화, 과거와 현재 비교, 군대"},
+    {"id": "S10", "titleKo": "어릴 때 가던 은행과 사내 은행", "summary": "어릴 때는 시원한 은행에서 잡지를 읽었고 경비원을 경찰로 알았어요. 지금은 대출이 필요할 때 앱으로 예약하고 사내 은행에 가요.", "tags": "bank,work,past", "reusableFor": "은행 묘사, 과거와 현재 비교"},
+    {"id": "S11", "titleKo": "집 근처 메가박스", "summary": "모든 좌석이 리클라이너라 영화를 보다가 가끔 잠들어요. 용산 아이맥스보다 가까운 이곳을 좋아하고 핫도그도 맛있어요.", "tags": "movie,seats", "reusableFor": "영화관 묘사, 영화 관람 루틴"}
   ],
   "errors": [
     {"key": "routine_in_past", "category": "GRAMMAR", "example": "After grabbing popcorn, I found my seat. (루틴)", "correction": "Then I grab some popcorn and find my seat."},

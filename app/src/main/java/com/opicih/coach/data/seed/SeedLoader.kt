@@ -36,6 +36,7 @@ data class SeedScript(
     val original: String, val ihTarget: String = "", val short: String = "", val keywords: List<String> = emptyList(), val reasonKo: String = "",
     val refreshRevisions: Boolean = false,
     val reuseQuestions: List<String> = emptyList(),
+    val introducedIn: Int = 1,
 )
 
 @Serializable data class SeedScripts(val source: String = "", val note: String = "", val scripts: List<SeedScript>)
@@ -44,6 +45,13 @@ data class SeedScript(
 @Serializable data class SeedChunk(val phrase: String, val meaningKo: String, val example: String, val category: String)
 @Serializable data class SeedQuestion(val topic: String, val type: String, val source: String, val text: String, val hintKo: String = "")
 @Serializable data class SeedContent(val stories: List<SeedStory>, val errors: List<SeedError>, val chunks: List<SeedChunk>, val questions: List<SeedQuestion>)
+
+internal fun newBundledScripts(seed: List<SeedScript>, installedVersion: Int, existing: List<ScriptEntity>): List<SeedScript> {
+    val existingKeys = existing.filter { it.source == ContentSource.SEED_USER.name }.map { it.topic to it.title }.toSet()
+    // A restored database may already contain personal scripts before its first seed pass.
+    val baseline = if (existing.isEmpty()) installedVersion else installedVersion.coerceAtLeast(1)
+    return seed.filter { it.introducedIn > baseline && (it.topic to it.title) !in existingKeys }
+}
 
 private fun SeedScript.revisionsFor(scriptId: Long) = buildList {
     if (ihTarget.isNotBlank()) add(ScriptRevisionEntity(scriptId = scriptId, version = ScriptVersion.IH_TARGET.name, text = ihTarget, reasonKo = reasonKo))
@@ -128,7 +136,8 @@ class SeedLoader(private val context: Context, private val db: AppDatabase, priv
     private val json = Json { ignoreUnknownKeys = true }
     private val seedLock = Mutex()
     private val bundledScripts by lazy {
-        readAsset("seed/user_scripts_2026.json")?.let { json.decodeFromString(SeedScripts.serializer(), it).scripts }.orEmpty()
+        val text = context.assets.open("seed/user_scripts_2026.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        json.decodeFromString(SeedScripts.serializer(), text).scripts.also { require(it.isNotEmpty()) }
     }
 
     private val sceneFile by lazy { readAsset("seed/scene_scripts.json")?.let(BundledSegments::parse) }
@@ -175,32 +184,37 @@ class SeedLoader(private val context: Context, private val db: AppDatabase, priv
 
     suspend fun reuseQuestions(script: ScriptEntity): List<String> = withContext(Dispatchers.IO) {
         val stories = dao.stories()
-        val curated = curatedReuseQuestions(script, bundledScripts, stories, scenes[script.question]?.answerText())
+        val curated = curatedReuseQuestions(script, runCatching { bundledScripts }.getOrDefault(emptyList()), stories, scenes[script.question]?.answerText())
         StoryMap.reuseQuestions(script, stories, dao.scripts(), curated)
     }
 
     private suspend fun seedOriginal() {
-        val initialSeed = settings.current().seedVersion < SEED_VERSION
+        val installedVersion = settings.current().seedVersion
+        val seedUpdate = installedVersion < SEED_VERSION
         val today = LocalDate.now().toEpochDay()
-        val content = if (initialSeed) readAsset("seed/content.json")?.let {
+        val content = if (installedVersion == 0) readAsset("seed/content.json")?.let {
             json.decodeFromString(SeedContent.serializer(), it)
         } else null
-        val seed = readAsset("seed/user_scripts_2026.json")?.let {
-            json.decodeFromString(SeedScripts.serializer(), it).scripts
-        }.orEmpty()
-        if (!initialSeed && seed.none { it.refreshRevisions }) return
+        val seed = runCatching { bundledScripts }.getOrDefault(emptyList())
+        if (!seedUpdate && seed.none { it.refreshRevisions }) return
 
         db.withTransaction {
             if (content != null) seedReferenceContent(content, today)
-            if (initialSeed && dao.scriptCount() == 0) {
-                insertScripts(seed, today)
-            } else if (seed.any { it.refreshRevisions }) {
+            if (seedUpdate) insertScripts(newBundledScripts(seed, installedVersion, dao.scripts()), today)
+            if (seed.any { it.refreshRevisions }) {
                 val refresh = planBundledRevisionRefresh(seed.filterNot { it.question in scenes }, dao.scripts(), dao.revisions())
                 if (refresh.obsolete.isNotEmpty()) dao.deleteRevisions(refresh.obsolete)
                 if (refresh.additions.isNotEmpty()) dao.insertRevisions(refresh.additions)
             }
         }
-        if (initialSeed) settings.update { it.copy(seedVersion = SEED_VERSION) }
+        if (seedUpdate && seed.isNotEmpty()) settings.update { it.copy(seedVersion = SEED_VERSION) }
+    }
+
+    /** Called inside the restore transaction so an incomplete catalog cannot commit a partial restore. */
+    suspend fun addScriptsAfterRestore(backupSeedVersion: Int) {
+        if (backupSeedVersion >= SEED_VERSION) return
+        val additions = newBundledScripts(bundledScripts, backupSeedVersion, dao.scripts())
+        insertScripts(additions, LocalDate.now().toEpochDay())
     }
 
     private suspend fun seedReferenceContent(c: SeedContent, today: Long) {
@@ -286,7 +300,7 @@ class SeedLoader(private val context: Context, private val db: AppDatabase, priv
         runCatching { context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() } }.getOrNull()
 
     companion object {
-        const val SEED_VERSION = 1
+        const val SEED_VERSION = 2
         /** 1: hotel roleplay. 2: appointment scripts with aligned translations. */
         const val TEMPLATE_VERSION = 2
     }

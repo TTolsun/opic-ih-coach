@@ -114,6 +114,22 @@
         "en": "Before I call, I check my calendar and pick two times that work for me.",
         "ko": "전화하기 전에 일정을 보고 제가 갈 수 있는 시간을 두 개 골라요."
       }
+    ],
+    "사내 은행 앱 예약": [
+      {
+        "en": "It gets pretty busy, so I book a time on the app before I go.",
+        "ko": "사람이 꽤 많아서 가기 전에 앱으로 시간을 예약해요."
+      }
+    ],
+    "메가박스 리클라이너 좌석": [
+      {
+        "en": "I can lean back and watch the movie.",
+        "ko": "등받이를 뒤로 젖히고 영화를 볼 수 있어요."
+      },
+      {
+        "en": "Sometimes I get so comfy that I fall asleep!",
+        "ko": "너무 편해서 가끔은 보다가 잠들어요!"
+      }
     ]
   },
   "items": [
@@ -378,6 +394,7 @@
       "keywords": [
         "showtimes",
         "popcorn and a drink",
+        "lean back in my seat",
         "rating or review"
       ],
       "parts": [
@@ -395,6 +412,17 @@
         {
           "sentences": [
             {
+              "en": "Then I find my seat and get comfortable.",
+              "ko": "그러고 나서 제 자리를 찾아 편하게 앉아요."
+            }
+          ]
+        },
+        {
+          "scene": "메가박스 리클라이너 좌석"
+        },
+        {
+          "sentences": [
+            {
               "en": "After the movie, I like to leave a rating or write a short review.",
               "ko": "영화가 끝나면 평점을 남기거나 짧게 후기를 쓰는 걸 좋아해요."
             },
@@ -405,10 +433,11 @@
           ]
         }
       ],
-      "hash": "2e0d6abf97064bea",
+      "hash": "07f526e1bf1059d1",
       "originalHash": "ff10f962877b1a93",
       "previousSignatures": [
-        "70a5830ec288b8fc"
+        "70a5830ec288b8fc",
+        "b33d8fae8a11a411"
       ]
     },
     {
@@ -1456,6 +1485,163 @@
       "previousSignatures": [
         "f4d166ef9964131c"
       ]
+    },
+    {
+      "title": "Bank Description",
+      "question": "Describe the bank you usually go to. What is it like inside?",
+      "questionKo": "평소에 가는 은행은 안에 들어가면 어떤 모습인가요?",
+      "keywords": [
+        "bank at work",
+        "tellers at the counter",
+        "people waiting",
+        "book a time on the app"
+      ],
+      "parts": [
+        {
+          "sentences": [
+            {
+              "en": "I usually go to the bank at work.",
+              "ko": "저는 보통 회사에 있는 은행에 가요."
+            },
+            {
+              "en": "When I walk in, the first people I see are the tellers at the counter.",
+              "ko": "들어가면 창구에 있는 은행원들이 제일 먼저 보여요."
+            },
+            {
+              "en": "There are usually a lot of people waiting.",
+              "ko": "보통 기다리는 사람이 많아요."
+            }
+          ]
+        },
+        {
+          "scene": "사내 은행 앱 예약"
+        },
+        {
+          "sentences": [
+            {
+              "en": "These days, I only go there when I need a loan.",
+              "ko": "요즘은 대출이 필요할 때만 거기에 가요."
+            }
+          ]
+        }
+      ],
+      "paragraphBreak": 3,
+      "hash": "45fae07c7a55e098",
+      "originalHash": "45fae07c7a55e098"
+    },
+    {
+      "title": "Banks Then and Now",
+      "question": "Think about the banks you visited as a child. How are they different from the bank you go to now?",
+      "questionKo": "어릴 때 가던 은행을 떠올려 보세요. 지금 다니는 은행과 어떤 점이 다른가요?",
+      "keywords": [
+        "security guard",
+        "cool off and read magazines",
+        "bank at work",
+        "book a time on the app"
+      ],
+      "parts": [
+        {
+          "sentences": [
+            {
+              "en": "When I was a kid, the first person I noticed at the bank was the security guard.",
+              "ko": "어릴 때 은행에 가면 경비 아저씨가 제일 먼저 눈에 들어왔어요."
+            },
+            {
+              "en": "I thought he was a real police officer.",
+              "ko": "그분이 진짜 경찰인 줄 알았어요."
+            },
+            {
+              "en": "He looked so cool to me!",
+              "ko": "제 눈에는 정말 멋져 보였어요!"
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "en": "Back then, I just went there to cool off.",
+              "ko": "그때는 그냥 더위를 식히러 갔어요."
+            },
+            {
+              "en": "I mean, what else would a kid go to the bank for?",
+              "ko": "어린애가 달리 무슨 일로 은행에 갔겠어요?"
+            },
+            {
+              "en": "On hot days, I’d sit inside and read magazines.",
+              "ko": "더운 날에는 안에 앉아서 잡지를 읽곤 했어요."
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "en": "These days, I go to the bank at work when I need a loan.",
+              "ko": "요즘은 대출이 필요할 때 회사에 있는 은행에 가요."
+            }
+          ]
+        },
+        {
+          "scene": "사내 은행 앱 예약"
+        },
+        {
+          "sentences": [
+            {
+              "en": "And I don’t see guards like him anymore.",
+              "ko": "그리고 이제는 그분처럼 경찰 같던 경비 아저씨가 보이지 않아요."
+            }
+          ]
+        }
+      ],
+      "paragraphBreak": 6,
+      "hash": "dc094559460d3992",
+      "originalHash": "dc094559460d3992"
+    },
+    {
+      "title": "Movie Theater Description",
+      "question": "Describe the movie theater you usually go to. What do you like about it?",
+      "questionKo": "평소에 가는 영화관은 어떤 곳인가요? 어떤 점이 마음에 드나요?",
+      "keywords": [
+        "Megabox near my house",
+        "recliners and naps",
+        "IMAX in Yongsan",
+        "hot dogs"
+      ],
+      "parts": [
+        {
+          "sentences": [
+            {
+              "en": "I usually go to the Megabox near my house.",
+              "ko": "저는 주로 집 근처 메가박스에 가요."
+            },
+            {
+              "en": "The best part is that every seat is a recliner.",
+              "ko": "제일 좋은 건 모든 좌석이 리클라이너라는 거예요."
+            }
+          ]
+        },
+        {
+          "scene": "메가박스 리클라이너 좌석"
+        },
+        {
+          "sentences": [
+            {
+              "en": "There’s a great IMAX screen at CGV in Yongsan, but I still prefer my local Megabox.",
+              "ko": "용산 CGV에는 멋진 아이맥스 스크린이 있지만, 저는 그래도 집 근처 메가박스가 더 좋아요."
+            },
+            {
+              "en": "It’s close to home, and I’d rather have a comfy seat than a huge screen.",
+              "ko": "집에서 가깝기도 하고, 저는 큰 스크린보다 편한 좌석이 더 좋거든요."
+            },
+            {
+              "en": "Oh, and the hot dogs there are really good, too.",
+              "ko": "아, 그리고 거기 핫도그도 정말 맛있어요."
+            }
+          ]
+        }
+      ],
+      "paragraphBreak": 4,
+      "hash": "f35393b9d9ffbf4e",
+      "originalHash": "f35393b9d9ffbf4e"
     }
   ],
   "drills": {
@@ -1623,6 +1809,28 @@
         "text": "You're calling the dentist. The time you want is taken. What would you say?"
       },
       "retryHint": "처음 원했던 시간을 말한 뒤 가능한 다른 시간을 물어보세요."
+    },
+    "사내 은행 앱 예약": {
+      "first": {
+        "type": "DESCRIPTION",
+        "text": "Describe the bank you usually go to. What is it like inside?"
+      },
+      "second": {
+        "type": "COMPARISON",
+        "text": "Think about the banks you visited as a child. How are they different from the bank you go to now?"
+      },
+      "retryHint": "지금 은행에 가는 이유를 떠올리고, 어릴 때 더위를 식히러 가던 기억과 연결해 보세요."
+    },
+    "메가박스 리클라이너 좌석": {
+      "first": {
+        "type": "DESCRIPTION",
+        "text": "Describe the movie theater you usually go to. What do you like about it?"
+      },
+      "second": {
+        "type": "ROUTINE",
+        "text": "What is your routine when you go to the movies? What do you do before and after the movie?"
+      },
+      "retryHint": "좌석의 특징을 말한 뒤 영화를 보기 전과 보고 난 뒤에 무엇을 하는지 이어서 말해 보세요."
     }
   }
 }
