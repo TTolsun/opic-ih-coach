@@ -4,10 +4,12 @@ import com.opicih.coach.data.db.ChunkEntity
 import com.opicih.coach.data.db.ContentSource
 import com.opicih.coach.data.db.ScriptEntity
 import com.opicih.coach.data.db.ScriptVersion
+import com.opicih.coach.data.seed.SeedScripts
 import com.opicih.coach.learning.BundledSegments
 import com.opicih.coach.learning.Glossary
 import com.opicih.coach.learning.MorningRoutineBuilder
 import com.opicih.coach.learning.MorningStep
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -15,10 +17,13 @@ import java.io.File
 class MorningScriptCardsTest {
     private val assets = listOf("src/main/assets/seed", "app/src/main/assets/seed").map(::File).first { it.isDirectory }
     private val glossary = Glossary.parse(assets.resolve("glossary.json").readText())
+    private val topics = listOf("user_scripts_2026.json", "roleplay_templates.json").flatMap {
+        Json.decodeFromString<SeedScripts>(assets.resolve(it).readText()).scripts
+    }.associate { it.question to it.topic }
     private val scripts = BundledSegments.parse(assets.resolve("scene_scripts.json").readText()).items.map {
-        ScriptEntity(topic = "Test", title = it.title, question = it.question, original = "",
+        ScriptEntity(topic = topics[it.question] ?: "Appointments", title = it.title, question = it.question, original = "",
             sceneText = it.answerText(), activeVersion = ScriptVersion.SCENE.name)
-    }
+    }.sortedBy { it.topic }
 
     @Test fun adjacentDaysOfferDifferentPhrasesFromTheActiveBundledAnswersEvenWithoutRatings() {
         val pool = MorningRoutineBuilder.pool(scripts, glossary, emptyList())
@@ -48,6 +53,47 @@ class MorningScriptCardsTest {
         assertTrue(MorningRoutineBuilder.pool(emptyList(), glossary, listOf(card)).isEmpty())
         val saved = card.copy(source = ContentSource.SCRIPT_LOOKUP.name)
         assertEquals(listOf(saved), MorningRoutineBuilder.pool(emptyList(), glossary, listOf(saved)))
+    }
+
+    @Test fun everyBundledScriptProvidesItsOwnExampleAcrossSevenFiveCardDays() {
+        val pool = MorningRoutineBuilder.pool(scripts, glossary, emptyList())
+        val expected = scripts.associateBy { "${it.topic} · ${it.title}" }
+        assertEquals(33, expected.size)
+        assertEquals(expected.keys, pool.map { it.category }.toSet())
+        pool.forEach { card -> assertTrue(expected.getValue(card.category).studyText.contains(card.example)) }
+        for (start in 0L until 33L) {
+            val week = (start until start + 7).flatMap { day ->
+                MorningRoutineBuilder.build(pool, day).filter { it.step == MorningStep.NEW }.map { it.chunk.category }
+                    .also { assertEquals(5, it.distinct().size) }
+            }
+            assertEquals(expected.keys, week.toSet())
+        }
+    }
+
+    @Test fun twoScriptPlacesStillCoverTheCatalogAlongsideScheduledAndSavedCards() {
+        val active = MorningRoutineBuilder.pool(scripts, glossary, emptyList())
+        val due = (1L..2L).map { ChunkEntity(id = it, phrase = "due $it", meaningKo = "", example = "", category = "", lastResult = "OK") }
+        val saved = ChunkEntity(id = 3, phrase = "saved", meaningKo = "", example = "", category = "", source = ContentSource.SCRIPT_LOOKUP.name)
+        val seen = mutableSetOf<String>()
+        for (day in 100L..116L) {
+            val chosen = MorningRoutineBuilder.build(active + due + saved, day).filter { it.step == MorningStep.NEW }.map { it.chunk }
+            assertTrue(chosen.containsAll(due + saved))
+            seen += chosen.filter { it.source == ContentSource.ACTIVE_SCRIPT.name }.map { it.category }
+        }
+        assertEquals(33, seen.size)
+    }
+
+    @Test fun ratingsFavorUnpracticedScriptsAndKeepFutureReviewsOut() {
+        var pool = MorningRoutineBuilder.pool(scripts, glossary, emptyList())
+        val seen = mutableSetOf<String>()
+        for (day in 100L..110L) {
+            val picked = MorningRoutineBuilder.build(pool, day).filter { it.step == MorningStep.NEW }.map { it.chunk }
+            assertTrue(picked.all { it.lastResult == "NONE" || it.dueEpochDay <= day })
+            assertEquals(5, picked.distinctBy { it.category }.size)
+            seen += picked.map { it.category }
+            pool = pool.map { if (it in picked) it.copy(lastResult = "OK", lastReviewedEpochDay = day, dueEpochDay = day + 4) else it }
+        }
+        assertEquals(33, seen.size)
     }
 
     @Test fun dueCardsAndUserSavedCardsHaveRoomBesideNewScriptPhrases() {

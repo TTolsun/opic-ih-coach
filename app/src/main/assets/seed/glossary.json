@@ -271,6 +271,19 @@
     {"phrase": "though", "forms": ["though"], "kind": "WORD", "meaningKo": "(문장 끝에서) 그래도, 하지만", "noteKo": "문장 끝에 붙으면 앞 내용과 대비되는 말을 부드럽게 덧붙입니다."},
 
     {"phrase": "let me tell you about", "forms": ["let me tell you about"], "kind": "IDIOM", "meaningKo": "~에 대해 말씀드릴게요"},
-    {"phrase": "I guess", "forms": ["i guess"], "kind": "IDIOM", "meaningKo": "~인 것 같아요 (추측)"}
+    {"phrase": "I guess", "forms": ["i guess"], "kind": "IDIOM", "meaningKo": "~인 것 같아요 (추측)"},
+
+    {"phrase": "come back normal", "forms": ["came back normal"], "kind": "IDIOM", "meaningKo": "검사 결과가 정상으로 나오다"},
+    {"phrase": "make an appointment with", "kind": "IDIOM", "meaningKo": "~에게 진료를 예약하다"},
+    {"phrase": "settle on a time", "kind": "IDIOM", "meaningKo": "서로 맞는 시간을 정하다"},
+    {"phrase": "change color", "kind": "IDIOM", "meaningKo": "빛깔이 변하다 (잎에 단풍이 들다)"},
+    {"phrase": "be full of", "forms": ["is full of"], "kind": "IDIOM", "meaningKo": "~로 가득하다"},
+    {"phrase": "the perfect place for me to relax", "kind": "IDIOM", "meaningKo": "내가 편히 쉬기에 딱 좋은 곳"},
+    {"phrase": "the first thing I notice", "kind": "IDIOM", "meaningKo": "내 눈에 가장 먼저 들어오는 것"},
+    {"phrase": "enjoy watching them perform", "kind": "IDIOM", "meaningKo": "그들의 공연을 보는 걸 좋아하다"},
+    {"phrase": "per night", "kind": "IDIOM", "meaningKo": "하룻밤에, 1박당"},
+    {"phrase": "sort this out", "kind": "IDIOM", "meaningKo": "이 문제를 해결하다"},
+    {"phrase": "ask for help at the front desk", "forms": ["asked for help at the front desk"], "kind": "IDIOM", "meaningKo": "안내 데스크에 도움을 요청하다"},
+    {"phrase": "didn't quite go to plan", "kind": "IDIOM", "meaningKo": "계획대로 되지는 않았다"}
   ]
 }
