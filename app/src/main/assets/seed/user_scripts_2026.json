@@ -231,6 +231,45 @@
       "short": "Our neighbors are China and Japan. Japan is close, but our history is complicated. China has grown fast, but the gap between rich and poor is big.",
       "keywords": ["China & Japan", "Japan · 1-hour flight · complicated history · sad", "share culture now", "China · grew fast · business trip · tall buildings", "rich-poor gap · get along in the future"],
       "reasonKo": "- 과거 역사 → 현재 교류 → 미래 희망으로 세 시간대를 모두 넣었습니다.\n- 'On the other hand'로 두 나라를 대조하는 구조를 유지했습니다.\n- 민감한 주제는 감정을 한 문장 정도로 짧게 말하는 것이 안전합니다."
+    },
+    {
+      "topic": "Banks",
+      "title": "Bank Description",
+      "type": "DESCRIPTION",
+      "stories": "S10",
+      "introducedIn": 2,
+      "question": "Describe the bank you usually go to. What is it like inside?",
+      "reuseQuestions": [
+        "What do you notice when you walk into the bank at work?",
+        "Why do you book a time before visiting your bank?"
+      ],
+      "original": "I usually go to the bank at work. When I walk in, the first people I see are the tellers at the counter. There are usually a lot of people waiting.\n\nIt gets pretty busy, so I book a time on the app before I go. These days, I only go there when I need a loan."
+    },
+    {
+      "topic": "Banks",
+      "title": "Banks Then and Now",
+      "type": "COMPARISON",
+      "stories": "S10",
+      "introducedIn": 2,
+      "question": "Think about the banks you visited as a child. How are they different from the bank you go to now?",
+      "reuseQuestions": [
+        "What do you remember about the guard at your childhood bank?",
+        "How has your reason for going to the bank changed?"
+      ],
+      "original": "When I was a kid, the first person I noticed at the bank was the security guard. I thought he was a real police officer. He looked so cool to me! Back then, I just went there to cool off. I mean, what else would a kid go to the bank for? On hot days, I’d sit inside and read magazines.\n\nThese days, I go to the bank at work when I need a loan. It gets pretty busy, so I book a time on the app before I go. And I don’t see guards like him anymore."
+    },
+    {
+      "topic": "Movies",
+      "title": "Movie Theater Description",
+      "type": "DESCRIPTION",
+      "stories": "S11",
+      "introducedIn": 2,
+      "question": "Describe the movie theater you usually go to. What do you like about it?",
+      "reuseQuestions": [
+        "Why do you choose your local Megabox over the IMAX theater in Yongsan?",
+        "What makes the seats at your favorite theater special?"
+      ],
+      "original": "I usually go to the Megabox near my house. The best part is that every seat is a recliner. I can lean back and watch the movie. Sometimes I get so comfy that I fall asleep!\n\nThere’s a great IMAX screen at CGV in Yongsan, but I still prefer my local Megabox. It’s close to home, and I’d rather have a comfy seat than a huge screen. Oh, and the hot dogs there are really good, too."
     }
   ]
 }

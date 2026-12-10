@@ -8,6 +8,7 @@ import com.opicih.coach.data.seed.AppointmentSeed
 import com.opicih.coach.data.seed.SeedScript
 import com.opicih.coach.data.seed.SeedScripts
 import com.opicih.coach.data.seed.installScene
+import com.opicih.coach.data.seed.newBundledScripts
 import com.opicih.coach.learning.BundledSegments
 import com.opicih.coach.learning.ListenCycleBuilder
 import com.opicih.coach.learning.ListenLang
@@ -29,12 +30,12 @@ class SceneScriptsTest {
     }
 
     @Test fun allOriginalQuestionsOpenWithTheirOwnPlayableTranslatedAnswer() {
-        assertEquals(30, scenes.size)
+        assertEquals(33, scenes.size)
         assertEquals(seed.map { it.title to it.question }.toSet(), scenes.map { it.title to it.question }.toSet())
         for ((index, item) in seed.withIndex()) {
             val scene = scenes.single { it.question == item.question }
             val original = ScriptEntity(id = index + 1L, topic = item.topic, title = item.title, question = item.question,
-                original = item.original, source = if (index in 23..25) ContentSource.AI_SAMPLE.name else ContentSource.SEED_USER.name,
+                original = item.original, source = if (item.type == "ROLEPLAY") ContentSource.AI_SAMPLE.name else ContentSource.SEED_USER.name,
                 storyIds = item.stories, masteryScore = 61, srsStep = 3, dueEpochDay = 21000)
             val script = original.installScene(scene)
             assertEquals(original.original, script.original)
@@ -122,6 +123,20 @@ class SceneScriptsTest {
         assertEquals(item.answerText(), switched.sceneText)
         val edited = previous.copy(sceneMeaning = "내가 쓴 번역")
         assertSame(edited, edited.installScene(item))
+    }
+
+    @Test fun bankAndMovieAdditionsInstallOnceAndShareTheApprovedPassages() {
+        val scripts = Json.decodeFromString(SeedScripts.serializer(), asset("user_scripts_2026.json")).scripts
+        val additions = newBundledScripts(scripts, 1, emptyList())
+        assertEquals(setOf("Bank Description", "Banks Then and Now", "Movie Theater Description"), additions.map { it.title }.toSet())
+        assertEquals(scripts, newBundledScripts(scripts, 0, emptyList()))
+        assertTrue(newBundledScripts(scripts, 2, emptyList()).isEmpty())
+        val existing = additions.map { ScriptEntity(topic = it.topic, title = it.title, question = it.question, original = "My edit.") }
+        assertTrue(newBundledScripts(scripts, 1, existing).isEmpty())
+        assertEquals(additions.drop(1), newBundledScripts(scripts, 0, existing.take(1)))
+        fun uses(name: String) = scenes.filter { item -> item.parts.any { it.scene == name } }.map { it.title }.toSet()
+        assertEquals(setOf("Bank Description", "Banks Then and Now"), uses("사내 은행 앱 예약"))
+        assertEquals(setOf("Movie Theater Description", "Movie Routine"), uses("메가박스 리클라이너 좌석"))
     }
 
     @Test fun everySharedSceneIsUsedIntactByMultipleQuestions() {

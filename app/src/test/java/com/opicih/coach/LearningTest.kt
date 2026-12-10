@@ -203,10 +203,12 @@ class SeedAssetsTest {
 
     @Test fun userScriptsSeed() {
         val s = json.decodeFromString(SeedScripts.serializer(), asset("user_scripts_2026.json").readText())
-        assertEquals(23, s.scripts.size)
-        assertTrue(s.scripts.all { it.original.isNotBlank() && it.ihTarget.isNotBlank() && it.keywords.size >= 4 && it.reasonKo.isNotBlank() })
+        val firstEdition = s.scripts.filter { it.introducedIn == 1 }
+        assertEquals(23, firstEdition.size)
+        assertEquals(26, s.scripts.size)
+        assertTrue(firstEdition.all { it.original.isNotBlank() && it.ihTarget.isNotBlank() && it.keywords.size >= 4 && it.reasonKo.isNotBlank() })
         // The pilot deliberately uses shorter targets based on the original experience.
-        s.scripts.filterNot { it.refreshRevisions }.forEach { sc ->
+        firstEdition.filterNot { it.refreshRevisions }.forEach { sc ->
             val n = sc.ihTarget.split(Regex("\\s+")).size
             assertTrue("${sc.title} ihTarget words=$n", n in 90..170)
         }
@@ -214,7 +216,7 @@ class SeedAssetsTest {
 
     @Test fun contentSeed() {
         val c = json.decodeFromString(SeedContent.serializer(), asset("content.json").readText())
-        assertEquals(9, c.stories.size)
+        assertEquals(11, c.stories.size)
         assertTrue(c.chunks.size >= 40)
         assertTrue(c.questions.size >= 70)
         assertTrue(c.questions.all { it.source == "USER_LIST" || it.source == "AI_GENERATED" })
