@@ -63,6 +63,7 @@ import com.opicih.coach.learning.DayPlan
 import com.opicih.coach.learning.ExamSchedule
 import com.opicih.coach.learning.PlanTask
 import com.opicih.coach.learning.TaskType
+import com.opicih.coach.ui.components.BackgroundSurveyCard
 import com.opicih.coach.ui.components.Banner
 import com.opicih.coach.ui.components.Bullet
 import com.opicih.coach.ui.components.Pill
@@ -156,6 +157,7 @@ fun HomeScreen(
             }
         }
         OutlinedButton(onClick = onRecall, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("질문 듣고 답하기") }
+        BackgroundSurveyCard()
 
         PermissionBanners(st.alarmNeedsExact, onSettings)
         ExamReviewBanner(st.examsToReview, onExams)
