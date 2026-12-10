@@ -64,6 +64,7 @@ import com.opicih.coach.learning.MockTestBuilder
 import com.opicih.coach.learning.QuestionSource
 import com.opicih.coach.speech.AnswerCapture
 import com.opicih.coach.ui.LocalContainer
+import com.opicih.coach.ui.components.BackgroundSurveyCard
 import com.opicih.coach.ui.components.Banner
 import com.opicih.coach.ui.components.Bullet
 import com.opicih.coach.ui.components.MetricTile
@@ -357,7 +358,7 @@ fun MockScreen(reportId: Long? = null, restartCount: Int? = null) {
                     InfoButton(InfoTopics.MOCK)
                 }
                 SectionCard {
-                    Text("Survey: ${settings.surveyTopics.joinToString()} · Self Assessment ${settings.selfLevel}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("연습 주제 · ${settings.surveyTopics.joinToString()} · Self Assessment ${settings.selfLevel}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(MockTestBuilder.MINI_QUESTION_COUNT, 12, 15).forEach { n ->
@@ -368,6 +369,7 @@ fun MockScreen(reportId: Long? = null, restartCount: Int? = null) {
                 }
                 Button(onClick = { vm.start() }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("시작") }
                 ui.error?.let { Banner(it, tone = MaterialTheme.colorScheme.error) }
+                BackgroundSurveyCard()
                 val mocks by c.dao.mocksFlow().collectAsState(initial = emptyList())
                 mocks.firstOrNull { it.reportJson != null }?.let { m ->
                     runCatching { appJson.decodeFromString(MockReport.serializer(), m.reportJson!!) }.getOrNull()?.let { ReportView(it, past = true, onStartMini = startMini) }
