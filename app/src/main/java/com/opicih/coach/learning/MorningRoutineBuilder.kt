@@ -18,7 +18,10 @@ object MorningRoutineBuilder {
     fun pool(scripts: List<ScriptEntity>, glossary: Glossary, stored: List<ChunkEntity>): List<ChunkEntity> {
         val existing = stored.sortedBy { it.source != ContentSource.ACTIVE_SCRIPT.name }.associateBy { key(it.phrase) }
         val active = linkedMapOf<String, ChunkEntity>()
+        val labelCounts = scripts.groupingBy { "${it.topic} · ${it.title}" }.eachCount()
         for (script in scripts) {
+            val label = "${script.topic} · ${script.title}"
+            val category = if (labelCounts.getValue(label) > 1) "$label (#${script.id})" else label
             for (sentence in ScriptSegmenter.plan(script.studyText).sentences) {
                 for (span in glossary.spans(sentence)) {
                     if (!span.entry.isIdiom && ' ' !in span.entry.phrase) continue
@@ -28,7 +31,7 @@ object MorningRoutineBuilder {
                     val card = existing[phraseKey] ?: ChunkEntity(phrase = phrase, meaningKo = span.entry.meaningKo,
                         example = sentence, category = script.title)
                     active[phraseKey] = card.copy(phrase = phrase, meaningKo = span.entry.meaningKo, example = sentence,
-                        category = "${script.topic} · ${script.title}", source = ContentSource.ACTIVE_SCRIPT.name)
+                        category = category, source = ContentSource.ACTIVE_SCRIPT.name)
                 }
             }
         }
@@ -44,9 +47,7 @@ object MorningRoutineBuilder {
         val saved = rotate(fresh.filter { it.source == ContentSource.SCRIPT_LOOKUP.name || it.source == ContentSource.USER_IMPORT.name }, seed)
         val other = rotate(fresh.filter { it.source !in setOf(ContentSource.ACTIVE_SCRIPT.name,
             ContentSource.SCRIPT_LOOKUP.name, ContentSource.USER_IMPORT.name) }, seed)
-        val represented = mutableSetOf<String>()
-        val reserved = due.asSequence().filter { it.source != ContentSource.ACTIVE_SCRIPT.name || represented.add(it.category) }
-            .take(2).toList() + saved.take(1)
+        val reserved = due.take(2) + saved.take(1)
         val active = scriptRotation(chunks, today, seed, 5 - reserved.size, wrong + reserved)
         val newOnes = (reserved + active + saved + due + other).distinct().take(5)
         val pool = wrong + newOnes

@@ -89,11 +89,33 @@ class MorningScriptCardsTest {
         for (day in 100L..110L) {
             val picked = MorningRoutineBuilder.build(pool, day).filter { it.step == MorningStep.NEW }.map { it.chunk }
             assertTrue(picked.all { it.lastResult == "NONE" || it.dueEpochDay <= day })
-            assertEquals(5, picked.distinctBy { it.category }.size)
             seen += picked.map { it.category }
             pool = pool.map { if (it in picked) it.copy(lastResult = "OK", lastReviewedEpochDay = day, dueEpochDay = day + 4) else it }
         }
         assertEquals(33, seen.size)
+    }
+
+    @Test fun scheduledReviewsFromOneScriptKeepBothPlaces() {
+        val cards = MorningRoutineBuilder.pool(scripts, glossary, emptyList())
+        val pair = cards.groupBy { it.category }.values.first { it.size >= 2 }.take(2)
+        val due = pair.map { it.copy(lastResult = "OK", dueEpochDay = 99) }
+        val items = MorningRoutineBuilder.build((cards - pair.toSet()) + due, 100)
+        assertEquals(due.toSet(), items.filter { it.step == MorningStep.NEW }.take(2).map { it.chunk }.toSet())
+    }
+
+    @Test fun matchingTitlesHaveSeparateCardsAndTheLeastRecentScriptsComeFirst() {
+        val originals = listOf("I lose track of time.", "It has a hot spring.").mapIndexed { index, answer ->
+            ScriptEntity(id = index + 1L, topic = "My topic", title = "My answer", question = "Q$index", original = answer)
+        }
+        val pair = MorningRoutineBuilder.pool(originals, glossary, emptyList())
+        assertEquals(2, pair.map { it.category }.distinct().size)
+        val fresh = (1..6).map { pair.first().copy(phrase = "expression $it", category = "script $it") }
+        // Each rated companion records its script's recency, but is not due again yet.
+        val history = fresh.drop(1).mapIndexed { index, card ->
+            card.copy(phrase = "reviewed $index", lastResult = "OK", lastReviewedEpochDay = index.toLong(), dueEpochDay = 200)
+        }
+        val chosen = MorningRoutineBuilder.build(fresh + history, 100).filter { it.step == MorningStep.NEW }
+        assertEquals(fresh.take(5).map { it.category }, chosen.map { it.chunk.category })
     }
 
     @Test fun dueCardsAndUserSavedCardsHaveRoomBesideNewScriptPhrases() {
