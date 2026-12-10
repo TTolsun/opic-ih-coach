@@ -170,6 +170,8 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         val stories: List<BStory> = emptyList(),
         /** v9: AI-made glossary entries. Older files have none, so a restore keeps the current ones. */
         val glossary: List<BGlossary> = emptyList(),
+        /** Files written before the bank and movie update contain the first catalog. */
+        val seedVersion: Int = 1,
     )
 
     // Serializable mirrors of the entities (keeps Room entities free of serialization annotations).
@@ -218,9 +220,10 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
     @Serializable data class BSegment(val scriptId: Long, val version: String, val sourceHash: String, val kind: String, val idx: Int, val en: String, val ko: String, val createdAt: Long = 0)
     @Serializable data class BTrainingSession(val id: Long, val examType: String, val kind: String, val startedAt: Long, val finishedAt: Long?, val turnCount: Int, val aiCalls: Int, val summaryJson: String?)
 
-    suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun export(uri: Uri, seedVersion: Int) = withContext(Dispatchers.IO) {
         val d = db.dao()
         val snap = Snapshot(
+            seedVersion = seedVersion,
             scripts = d.scripts().map { it.toBackup() },
             revisions = d.revisions().map { it.toBackup() },
             attempts = d.attempts().map { it.toBackup() },
@@ -244,7 +247,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
     }
 
     /** Replaces all learning data with the backup. Returns the number of restored scripts. */
-    suspend fun restore(uri: Uri): Int = withContext(Dispatchers.IO) {
+    suspend fun restore(uri: Uri, addBundledScripts: suspend (Int) -> Unit): Int = withContext(Dispatchers.IO) {
         val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: error("백업 파일을 열 수 없습니다.")
         val snap = runCatching { decode(text) }.getOrElse { error("OPIc IH Coach 백업 파일이 아닙니다.") }
         val d = db.dao()
@@ -281,6 +284,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
                 d.insertStatusEvents(snap.statusEvents.map { it.toEntity() })
                 d.insertTrainingSessions(snap.trainingSessions.map { it.toEntity() })
             }
+            addBundledScripts(snap.seedVersion)
         }
         snap.scripts.size
     }

@@ -102,12 +102,12 @@ fun SettingsScreen() {
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
-        scope.launch { message = runCatching { "백업 완료: 스크립트 ${c.backup.export(uri)}개" }.getOrElse { "백업 실패: ${it.message}" } }
+        scope.launch { message = runCatching { "백업 완료: 스크립트 ${c.backup.export(uri, c.settings.current().seedVersion)}개" }.getOrElse { "백업 실패: ${it.message}" } }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
-            message = runCatching { c.backup.restore(uri) }
+            message = runCatching { c.backup.restore(uri, c.seed::addScriptsAfterRestore) }
                 .onSuccess { runCatching { c.seed.seedIfNeeded() } }
                 .fold(
                     onSuccess = { "복원 완료: 스크립트 ${it}개" },

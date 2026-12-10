@@ -131,9 +131,14 @@ class SceneScriptsTest {
         assertEquals(setOf("Bank Description", "Banks Then and Now", "Movie Theater Description"), additions.map { it.title }.toSet())
         assertEquals(scripts, newBundledScripts(scripts, 0, emptyList()))
         assertTrue(newBundledScripts(scripts, 2, emptyList()).isEmpty())
-        val existing = additions.map { ScriptEntity(topic = it.topic, title = it.title, question = it.question, original = "My edit.") }
+        val existing = additions.map { ScriptEntity(topic = it.topic, title = it.title, question = it.question, original = "My edit.", source = ContentSource.SEED_USER.name) }
         assertTrue(newBundledScripts(scripts, 1, existing).isEmpty())
         assertEquals(additions.drop(1), newBundledScripts(scripts, 0, existing.take(1)))
+        val imported = existing.map { it.copy(source = ContentSource.USER_IMPORT.name) }
+        val oldBackup = BackupManager.decode("""{"version":12}""")
+        assertEquals(additions, newBundledScripts(scripts, oldBackup.seedVersion, imported))
+        val currentBackup = BackupManager.decode(BackupManager.encode(oldBackup.copy(seedVersion = 2)))
+        assertTrue(newBundledScripts(scripts, currentBackup.seedVersion, imported).isEmpty())
         fun uses(name: String) = scenes.filter { item -> item.parts.any { it.scene == name } }.map { it.title }.toSet()
         assertEquals(setOf("Bank Description", "Banks Then and Now"), uses("사내 은행 앱 예약"))
         assertEquals(setOf("Movie Theater Description", "Movie Routine"), uses("메가박스 리클라이너 좌석"))
