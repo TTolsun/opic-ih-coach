@@ -2,6 +2,8 @@ package com.opicih.coach.ui.screens
 
 import com.opicih.coach.learning.FrameChip
 import com.opicih.coach.learning.QuestionItem
+import com.opicih.coach.learning.DiagnosticPractice
+import com.opicih.coach.learning.DiagnosticFocus
 import com.opicih.coach.learning.scriptQuestion
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -132,7 +134,7 @@ class SpeakingViewModel(
     private var activeChoice: CaptureChoice? = null
 
     /** Called once from navigation arguments. */
-    fun configure(scriptId: Long?, mode: PracticeMode?, reviewId: Long?, recall: Boolean, prompt: String?) {
+    fun configure(scriptId: Long?, mode: PracticeMode?, reviewId: Long?, recall: Boolean, prompt: String?, diagnostic: DiagnosticPractice? = null) {
         if (configured) return
         loadingInitialScript = scriptId != null && scriptId > 0
         configured = true
@@ -142,9 +144,23 @@ class SpeakingViewModel(
             nextRecall(scriptId, prompt)
             return
         }
-        reviewRoute = reviewId != null
+        reviewRoute = reviewId != null || diagnostic != null
         openingReview = reviewRoute
         viewModelScope.launch {
+            if (diagnostic != null) {
+                val answer = c.dao.diagnosticAttempt(diagnostic.answerId)
+                val focus = answer?.let(DiagnosticFocus::observations)?.find { it.criterion == diagnostic.criterion }
+                openingReview = false
+                _ui.update { it.copy(mode = PracticeMode.FREE) }
+                if (answer == null || focus == null) {
+                    _ui.update { it.copy(error = "연습할 진단 답변을 찾을 수 없습니다.") }
+                } else {
+                    showQuestion(QuestionItem(answer.topic, answer.questionText, answer.questionType, "진단 후 연습",
+                        mission = focus.instruction(c.settings.current().profile), missionQuestion = answer.questionText,
+                        diagnosticPractice = diagnostic))
+                }
+                return@launch
+            }
             if (reviewId != null) {
                 val review = c.dao.dueSpeakingReview(reviewId, ExamRepository.nowKst().toLocalDate().toEpochDay())
                 openingReview = false
@@ -418,7 +434,9 @@ class SpeakingViewModel(
             pauses = pauses, transcriptFromDeviceStt = fromStt, requiredTense = q.requiredTense, mission = q.mission, target = target, captureNote = captureNote,
             speakingReviewId = q.reviewId.takeIf { completeReview },
             missionQuestion = q.missionQuestion,
-            guidedRetry = sceneTurn == SceneStep.RETRY,
+            // An interrupted retry is still guided, but cannot complete the daily task.
+            guidedRetry = sceneTurn == SceneStep.RETRY || q.diagnosticPractice != null,
+            diagnosticPractice = q.diagnosticPractice.takeIf { completeReview },
             correctionExpressions = correctionExpressions,
         )
         val examEpochDay = c.exams.focusEpochDay()

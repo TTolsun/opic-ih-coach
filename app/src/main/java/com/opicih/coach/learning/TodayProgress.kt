@@ -10,12 +10,13 @@ data class TaskStatus(val task: PlanTask, val done: Boolean, val completedCount:
  */
 object TodayProgress {
 
-    fun statuses(plan: DayPlan, log: DailyLogEntity?, distinctReviewed: Int = log?.scriptsReviewed ?: 0, correctionCount: Int = 0): List<TaskStatus> {
+    fun statuses(plan: DayPlan, log: DailyLogEntity?, distinctReviewed: Int = log?.scriptsReviewed ?: 0,
+        correctionCount: Int = 0, diagnosticDone: Boolean = false): List<TaskStatus> {
         val reviewGoal = reviewGoal(plan)
         val reviewed = log?.scriptsReviewed ?: 0
         val attempts = log?.attempts ?: 0
         return plan.tasks.map { t ->
-            val done = when (t.type) {
+            val done = if (t.diagnostic != null) diagnosticDone else when (t.type) {
                 TaskType.MORNING -> log?.morningDone == true
                 TaskType.REVIEW -> distinctReviewed >= t.targetCount
                 TaskType.CORRECTION -> correctionCount >= t.targetCount

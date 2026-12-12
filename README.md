@@ -47,6 +47,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## 2. 검증 현황 (사실만)
 
+**홈 → 시험 관리와 추가 연습 → 말하기 진단**에서 새 질문 5개에 답합니다. 최근 완료한 진단에 전사로 확인되는 연습 기준이 있으면 홈에 해당 구절과 다시 말할 질문이 표시됩니다. 관찰되지 않은 기준을 우선하고, 동률이면 여러 답변에서 반복된 기준과 현재 등급에서 다음 목표로 가는 학습 단계를 고려합니다. 모의시험일과 가벼운 복습일에는 진단 연습을 별도로 열 수 있습니다. 진단 목록에서 다음 권장일을, 결과에서 이전 회차의 같은 유형과 비교한 관찰 내용을 확인합니다. [홈 화면](docs/screenshots/speaking-diagnostic/priority-home.png) · [재연습 화면](docs/screenshots/speaking-diagnostic/priority-practice.png)
+
 **말하기 → 방식 변경 → 응용 → 호텔 예약 롤플레이**에서 호텔에 질문하고, 예약 문제에 대안을 제시한 뒤, 비슷한 과거 경험을 말합니다. 앱을 닫아도 저장한 단계부터 이어갈 수 있습니다. 결과에서 세 답변과 두 번째 답변의 대안 표현을 확인할 수 있습니다. [결과 화면](docs/screenshots/hotel-roleplay/result.png)
 
 | 항목 | 상태 | 근거 |

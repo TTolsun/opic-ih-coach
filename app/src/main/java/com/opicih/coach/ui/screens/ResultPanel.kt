@@ -193,7 +193,7 @@ internal fun ResultPanel(r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewMod
                 else -> Unit
             }
             OutlinedButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, null); Text(nextLabel, maxLines = 1) }
-            if (ui.question?.recallScript == null && a.mode == PracticeMode.FREE.name && !ui.transferUnavailable) {
+            if (ui.question?.recallScript == null && ui.question?.diagnosticPractice == null && a.mode == PracticeMode.FREE.name && !ui.transferUnavailable) {
                 OutlinedButton(onClick = vm::nextSameType) { Text("같은 유형 새 질문") }
             }
         }

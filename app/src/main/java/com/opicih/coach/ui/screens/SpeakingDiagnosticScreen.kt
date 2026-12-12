@@ -41,6 +41,10 @@ import com.opicih.coach.data.db.PracticeMode
 import com.opicih.coach.data.db.QuestionType
 import com.opicih.coach.data.repo.AttemptMetrics
 import com.opicih.coach.learning.DiagnosticCriterion
+import com.opicih.coach.learning.DiagnosticFocus
+import com.opicih.coach.learning.DiagnosticPractice
+import com.opicih.coach.learning.WeaknessAnalyzer
+import com.opicih.coach.data.prefs.LearnerProfile
 import com.opicih.coach.learning.DiagnosticSession
 import com.opicih.coach.learning.DiagnosticStatus
 import com.opicih.coach.learning.SpeakingDiagnostic
@@ -54,7 +58,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-internal fun SpeakingDiagnosticScreen() {
+internal fun SpeakingDiagnosticScreen(onPractice: (DiagnosticPractice) -> Unit) {
     val vm: SpeakingDiagnosticViewModel = viewModel()
     val data by vm.data.collectAsStateWithLifecycle()
     val selected by vm.selectedId.collectAsStateWithLifecycle()
@@ -93,6 +97,11 @@ internal fun SpeakingDiagnosticScreen() {
                 SectionCard(title = "말하기 진단", trailing = { InfoButton(InfoTopics.DIAGNOSTIC) }) {
                     Text(PracticeModes.of(PracticeMode.DIAGNOSTIC).hint)
                     val hasNew = snapshot.nextQuestions() != null
+                    snapshot.sessions.firstOrNull { it.complete }?.takeIf { hasNew && inProgress == null }?.let { last ->
+                        val day = Instant.ofEpochMilli(last.answers.values.maxOf { it.createdAt })
+                            .atZone(ZoneId.systemDefault()).toLocalDate().plusWeeks(2)
+                        Text("다음 진단 권장일 · $day", style = MaterialTheme.typography.bodySmall)
+                    }
                     Button(
                         onClick = { if (inProgress == null) vm.start() else vm.open(inProgress.id) },
                         enabled = inProgress != null || hasNew,
@@ -112,6 +121,9 @@ internal fun SpeakingDiagnosticScreen() {
                 SectionCard(title = "진단 결과", trailing = { InfoButton(InfoTopics.DIAGNOSTIC) }) {
                     Text("${diagnosticDate(session.startedAt)} · ${session.answers.size}문항")
                     previous?.let { Text("이전 진단 ${diagnosticDate(it.startedAt)}") }
+                }
+                WeaknessAnalyzer.diagnosticFocus(session, snapshot.profile)?.let {
+                    DiagnosticFocusCard(it, snapshot.profile, onPractice, enabled = !operation.busy)
                 }
                 SpeakingDiagnostic.types.forEach { type ->
                     DiagnosticAnswerCard(
@@ -193,6 +205,19 @@ private fun DiagnosticAnswerCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun DiagnosticFocusCard(focus: DiagnosticFocus, profile: LearnerProfile, onPractice: (DiagnosticPractice) -> Unit,
+    enabled: Boolean = true) {
+    SectionCard(title = "말하기 진단 · 우선 연습") {
+        Text("현재 ${profile.current.code} · 다음 목표 ${profile.target.code}", style = MaterialTheme.typography.labelLarge)
+        Text(focus.criterion.label, style = MaterialTheme.typography.titleMedium)
+        Text("${focus.type.label} · ${focus.status.label}", style = MaterialTheme.typography.bodySmall)
+        Text("“${focus.quote}”")
+        Text(focus.instruction(profile))
+        OutlinedButton(onClick = { onPractice(focus.practice) }, enabled = enabled) { Text("이 질문 다시 말하기") }
     }
 }
 

@@ -60,6 +60,7 @@ import com.opicih.coach.data.prefs.Settings
 import com.opicih.coach.data.repo.ExamRepository
 import java.time.LocalDate
 import com.opicih.coach.learning.DayPlan
+import com.opicih.coach.learning.DiagnosticPractice
 import com.opicih.coach.learning.ExamSchedule
 import com.opicih.coach.learning.PlanTask
 import com.opicih.coach.learning.TaskType
@@ -89,6 +90,7 @@ fun HomeScreen(
     onDebrief: (LocalDate, Long?) -> Unit,
     onExams: () -> Unit = {},
     onDiagnostic: () -> Unit,
+    onDiagnosticPractice: (DiagnosticPractice) -> Unit,
     /** Opens speaking with the task's PracticeMode name (null = default; SAIL_CONVERSATION = SAIL screen). */
     onSpeakMode: (String?) -> Unit = { onSpeak() },
     onSpeakingReview: (Long) -> Unit,
@@ -109,7 +111,7 @@ fun HomeScreen(
         TaskType.MOCK -> onMock()
         TaskType.IMPROVE -> onReviewRevisions()
         TaskType.REVIEW -> onScriptReview(st.reviewIds, t.mode?.let(PracticeMode::of) ?: PracticeMode.READ_LISTEN)
-        TaskType.FREE -> onSpeakMode(t.mode ?: PracticeMode.FREE.name)
+        TaskType.FREE -> t.diagnostic?.let { onDiagnosticPractice(it.practice) } ?: onSpeakMode(t.mode ?: PracticeMode.FREE.name)
         TaskType.ROLEPLAY -> onSpeakMode(t.mode ?: PracticeMode.HOTEL_ROLEPLAY.name)
         TaskType.SPEAK -> onSpeakMode(t.mode ?: PracticeMode.BLIND.name)
     }
@@ -156,6 +158,7 @@ fun HomeScreen(
                 }
             }
         }
+        st.diagnostic?.let { DiagnosticFocusCard(it, st.settings.profile, onDiagnosticPractice) }
         OutlinedButton(onClick = onRecall, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("질문 듣고 답하기") }
         BackgroundSurveyCard()
 
