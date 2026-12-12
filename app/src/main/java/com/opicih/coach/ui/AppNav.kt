@@ -78,7 +78,11 @@ private val tabs = listOf(
     Tab("progress", "기록", Icons.Filled.Insights),
 )
 
-private const val SCRIPT_REVIEW = "scriptReview/{ids}/{index}/{mode}"
+private const val SCRIPT_REVIEW = "scriptReview/{ids}/{index}/{mode}?repeat={repeat}"
+
+private fun scriptReviewRoute(ids: List<Long>, index: Int, mode: PracticeMode, repeat: Boolean) =
+    "scriptReview/${ids.joinToString(",")}/$index/${mode.name}?repeat=$repeat"
+
 private const val DIAGNOSTIC_PRACTICE = "diagnosticPractice/{id}/{criterion}"
 
 private val titles = mapOf(
@@ -179,8 +183,8 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                     onRecentMock = { mock ->
                         nav.navigate(if (mock.reportJson != null) "mockReport/${mock.id}" else "mockRestart/${mock.questionCount}")
                     },
-                    onScriptReview = { ids, mode ->
-                        if (ids.isNotEmpty()) nav.navigate("scriptReview/${ids.joinToString(",")}/0/${mode.name}") { launchSingleTop = true }
+                    onScriptReview = { ids, mode, repeat ->
+                        if (ids.isNotEmpty()) nav.navigate(scriptReviewRoute(ids, 0, mode, repeat)) { launchSingleTop = true }
                     },
                     onReviewRevisions = { nav.navigate("pendingRevisions") },
                     onCoach = { nav.navigate("coach") },
@@ -234,18 +238,26 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                     onDiagnostic = { nav.navigate("diagnostic") },
                 )
             }
-            composable(SCRIPT_REVIEW, arguments = listOf(navArgument("index") { type = NavType.IntType })) { e ->
+            composable(SCRIPT_REVIEW, arguments = listOf(
+                navArgument("index") { type = NavType.IntType },
+                navArgument("repeat") { type = NavType.BoolType; defaultValue = false },
+            )) { e ->
                 val args = requireNotNull(e.arguments)
                 val ids = requireNotNull(args.getString("ids")).split(",").map(String::toLong)
                 val index = args.getInt("index")
                 val mode = PracticeMode.of(args.getString("mode"))
+                val repeat = args.getBoolean("repeat")
                 SpeakingScreen(
-                    ids[index], mode, reviewPosition = "${index + 1} / ${ids.size}",
-                    nextLabel = if (index == ids.lastIndex) "마지막 대본 완료" else "완료하고 다음 대본",
+                    ids[index], mode, reviewPosition = "${index + 1} / ${ids.size}", repeatReview = repeat,
+                    nextLabel = when {
+                        repeat -> if (index == ids.lastIndex) "다시 복습 마치기" else "다음 대본"
+                        index == ids.lastIndex -> "마지막 대본 완료"
+                        else -> "완료하고 다음 대본"
+                    },
                     onReviewNext = {
                         if (nav.currentBackStackEntry == e) {
                             if (index == ids.lastIndex) nav.popBackStack()
-                            else nav.navigate("scriptReview/${ids.joinToString(",")}/${index + 1}/${mode.name}") {
+                            else nav.navigate(scriptReviewRoute(ids, index + 1, mode, repeat)) {
                                 popUpTo(e.destination.id) { inclusive = true }
                             }
                         }
@@ -341,7 +353,7 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
             }
             composable("morning") {
                 MorningScreen(
-                    onReviewScript = { nav.navigate("scriptReview/$it/0/${PracticeMode.READ_LISTEN.name}") },
+                    onReviewScript = { nav.navigate(scriptReviewRoute(listOf(it), 0, PracticeMode.READ_LISTEN, false)) },
                     onExit = { nav.popBackStack() },
                 )
             }

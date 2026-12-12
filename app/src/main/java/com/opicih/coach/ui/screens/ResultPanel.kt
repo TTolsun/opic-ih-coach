@@ -68,7 +68,10 @@ import java.time.LocalDate
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ResultPanel(r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewModel, onRetry: () -> Unit, onNext: () -> Unit, nextLabel: String) {
+internal fun ResultPanel(
+    r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewModel,
+    onRetry: () -> Unit, onNext: () -> Unit, nextLabel: String, repeatReview: Boolean,
+) {
     val fb = r.feedback
     val a = r.attempt
     val isAi = fb.source == "AI"
@@ -99,7 +102,11 @@ internal fun ResultPanel(r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewMod
             Spacer(Modifier.height(8.dp))
         }
         if (manualReview) {
-            Text("연습 기록을 저장했어요. 복습은 완료 버튼을 눌러야 끝나요.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                if (repeatReview) "새 연습 기록을 저장했어요. 완료 수와 다음 복습일은 그대로예요."
+                else "연습 기록을 저장했어요. 복습은 완료 버튼을 눌러야 끝나요.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Spacer(Modifier.height(8.dp))
         }
         if (fb.scoreMeasured) {

@@ -19,12 +19,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
@@ -36,6 +39,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,7 +87,7 @@ fun HomeScreen(
     onScript: (Long) -> Unit,
     onMock: () -> Unit,
     onRecentMock: (MockTestEntity) -> Unit,
-    onScriptReview: (List<Long>, PracticeMode) -> Unit,
+    onScriptReview: (List<Long>, PracticeMode, Boolean) -> Unit,
     onReviewRevisions: () -> Unit,
     onCoach: () -> Unit,
     onSettings: () -> Unit,
@@ -105,15 +110,54 @@ fun HomeScreen(
         onPauseOrDispose {}
     }
     val plan = st.plan
+    var choosingReview by rememberSaveable(today) { mutableStateOf(false) }
+    val reviewMode = st.tasks.firstOrNull { it.task.type == TaskType.REVIEW }?.task?.mode
+        ?.let(PracticeMode::of) ?: PracticeMode.READ_LISTEN
+    fun repeatReviews(ids: List<Long>) {
+        choosingReview = false
+        onScriptReview(ids, reviewMode, true)
+    }
     fun open(t: PlanTask) = when (t.type) {
         TaskType.CORRECTION -> st.correction?.let(onCorrection)
         TaskType.MORNING -> onMorning()
         TaskType.MOCK -> onMock()
         TaskType.IMPROVE -> onReviewRevisions()
-        TaskType.REVIEW -> onScriptReview(st.reviewIds, t.mode?.let(PracticeMode::of) ?: PracticeMode.READ_LISTEN)
+        TaskType.REVIEW -> if (st.reviewIds.isEmpty()) choosingReview = true
+            else onScriptReview(st.reviewIds, reviewMode, false)
         TaskType.FREE -> t.diagnostic?.let { onDiagnosticPractice(it.practice) } ?: onSpeakMode(t.mode ?: PracticeMode.FREE.name)
         TaskType.ROLEPLAY -> onSpeakMode(t.mode ?: PracticeMode.HOTEL_ROLEPLAY.name)
         TaskType.SPEAK -> onSpeakMode(t.mode ?: PracticeMode.BLIND.name)
+    }
+
+    if (choosingReview && st.completedReviews.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { choosingReview = false },
+            title = { Text("오늘 완료한 대본") },
+            text = {
+                Column {
+                    Text("다시 연습해도 완료 수와 다음 복습일은 그대로예요.")
+                    LazyColumn(Modifier.padding(top = 12.dp)) {
+                        items(st.completedReviews, key = { it.id }) { script ->
+                            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                repeatReviews(listOf(script.id))
+                            }.padding(vertical = 12.dp)) {
+                                Text(script.title, style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary)
+                                Text(script.topic, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (st.completedReviews.size > 1) {
+                    TextButton(onClick = { repeatReviews(st.completedReviews.map { it.id }) }) {
+                        Text("모두 다시 복습")
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { choosingReview = false }) { Text("닫기") } },
+        )
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -139,7 +183,8 @@ fun HomeScreen(
                 Row(
                     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
                         .background(if (next) colors.primary else Color.Transparent)
-                        .clickable(enabled = ts.task.type != TaskType.REVIEW || st.reviewIds.isNotEmpty(), role = Role.Button) { open(ts.task) }
+                        .clickable(enabled = ts.task.type != TaskType.REVIEW || st.reviewIds.isNotEmpty() ||
+                            st.completedReviews.isNotEmpty(), role = Role.Button) { open(ts.task) }
                         .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -155,6 +200,11 @@ fun HomeScreen(
                     )
                     if (ts.completedCount != null) Text("${ts.completedCount}/${ts.task.targetCount}회", style = MaterialTheme.typography.labelMedium, color = foreground)
                     else if (!resumingReview) Text("${ts.task.minutes}분", style = MaterialTheme.typography.labelMedium, color = foreground)
+                }
+            }
+            if (st.completedReviews.isNotEmpty()) {
+                TextButton(onClick = { choosingReview = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("오늘 완료한 대본 다시 복습 (${st.completedReviews.size}개)")
                 }
             }
         }

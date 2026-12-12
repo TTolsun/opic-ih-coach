@@ -62,6 +62,7 @@ data class HomeState(
     val correction: String? = null,
     val completion: Float = 0f,
     val reviewIds: List<Long> = emptyList(),
+    val completedReviews: List<ScriptEntity> = emptyList(),
     val weak: List<WeakTopic> = emptyList(),
     val pendingRevisions: Int = 0,
     val lastMock: MockTestEntity? = null,
@@ -107,9 +108,11 @@ fun buildHomeState(
     val studyDate = now.withZoneSameInstant(studyZone).toLocalDate()
     val day = studyDate.toEpochDay()
     val personal = scripts.filter { it.source != ContentSource.AI_SAMPLE.name && it.studyText.isNotBlank() }
-    val reviewedToday = personal.filter { script ->
+    // Use the same completion date as the daily goal, including reviews from older versions.
+    val completedReviews = personal.filter { script ->
         script.lastReviewedAt?.let { Instant.ofEpochMilli(it).atZone(studyZone).toLocalDate() } == studyDate
-    }.map { it.id }.toSet()
+    }.sortedByDescending { it.lastReviewedAt }
+    val reviewedToday = completedReviews.mapTo(mutableSetOf()) { it.id }
     val due = personal.filter { it.dueEpochDay <= day && it.id !in reviewedToday }
         .sortedWith(compareBy<ScriptEntity> { it.masteryScore }.thenBy { it.dueEpochDay }.thenBy { it.id })
     val reviewPoolSize = due.size + reviewedToday.size
@@ -162,6 +165,7 @@ fun buildHomeState(
         next = TodayProgress.next(tasks),
         completion = ProgressCalculator.todayCompletion(log?.copy(scriptsReviewed = reviewedToday.size), s.studyLevel.minutes, TodayProgress.reviewGoal(plan)),
         reviewIds = due.take((TodayProgress.reviewGoal(plan) - reviewedToday.size).coerceAtLeast(0)).map { it.id },
+        completedReviews = completedReviews,
         weak = weak,
         pendingRevisions = pendingRevisions,
         lastMock = mocks.firstOrNull(),

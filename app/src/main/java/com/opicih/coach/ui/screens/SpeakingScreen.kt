@@ -102,6 +102,7 @@ fun SpeakingScreen(
     recall: Boolean = false,
     prompt: String? = null,
     reviewPosition: String? = null,
+    repeatReview: Boolean = false,
     nextLabel: String = "다음 질문",
     onReviewNext: (() -> Unit)? = null,
     correction: String? = null,
@@ -160,7 +161,10 @@ fun SpeakingScreen(
     Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         var chooseMode by rememberSaveable { mutableStateOf(false) }
-        if (reviewPosition != null) Text("오늘의 복습 $reviewPosition · ${ui.question?.script?.title.orEmpty()}", style = MaterialTheme.typography.titleMedium)
+        if (reviewPosition != null) {
+            val label = if (repeatReview) "다시 복습" else "오늘의 복습"
+            Text("$label $reviewPosition · ${ui.question?.script?.title.orEmpty()}", style = MaterialTheme.typography.titleMedium)
+        }
         else if (expressions.isNotEmpty()) SectionCard(title = "오류 노트 교정 표현") {
             expressions.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
             val result = ui.result
@@ -288,7 +292,9 @@ fun SpeakingScreen(
 
         ui.result?.let {
             ResultPanel(it, ui, vm, onRetry = { onMic() },
-                onNext = if (reviewPosition != null) vm::completeScriptReview else onReviewNext ?: vm::next,
+                // Replays save attempts through manual review but never confirm an already completed script.
+                onNext = if (reviewPosition != null && !repeatReview) vm::completeScriptReview else onReviewNext ?: vm::next,
+                repeatReview = repeatReview,
                 nextLabel = nextLabel)
         }
 
