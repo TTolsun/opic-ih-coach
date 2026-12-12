@@ -241,7 +241,7 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                 val mode = PracticeMode.of(args.getString("mode"))
                 SpeakingScreen(
                     ids[index], mode, reviewPosition = "${index + 1} / ${ids.size}",
-                    nextLabel = if (index == ids.lastIndex) "복습 마치기" else "다음 복습 대본",
+                    nextLabel = if (index == ids.lastIndex) "마지막 대본 완료" else "완료하고 다음 대본",
                     onReviewNext = {
                         if (nav.currentBackStackEntry == e) {
                             if (index == ids.lastIndex) nav.popBackStack()

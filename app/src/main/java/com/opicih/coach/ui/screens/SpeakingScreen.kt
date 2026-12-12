@@ -115,8 +115,13 @@ fun SpeakingScreen(
 ) {
     val container = LocalContainer.current
     val expressions = remember(correction) { CorrectionExpressions.from(correction.orEmpty()) }
-    val vm: SpeakingViewModel = viewModel { SpeakingViewModel(container, container.newSpeakingCapture(), expressions) }
+    val vm: SpeakingViewModel = viewModel {
+        SpeakingViewModel(container, container.newSpeakingCapture(), expressions, manualReview = reviewPosition != null)
+    }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(ui.reviewFinished) {
+        if (ui.reviewFinished) onReviewNext?.invoke()
+    }
     val context = LocalContext.current
     LaunchedEffect(scriptId, mode, reviewId, recall, prompt, diagnostic) { vm.configure(scriptId, mode, reviewId, recall, prompt, diagnostic) }
 
@@ -148,8 +153,12 @@ fun SpeakingScreen(
 
     // The mic is the main action, so it sits in a bar under the scrolling content instead of below a long
     // 학습본 card where it started half under the bottom navigation.
+    val scroll = rememberScrollState()
+    LaunchedEffect(ui.phase) {
+        if (reviewPosition != null && ui.phase == Phase.IDLE) scroll.scrollTo(0)
+    }
     Column(Modifier.fillMaxSize()) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         var chooseMode by rememberSaveable { mutableStateOf(false) }
         if (reviewPosition != null) Text("오늘의 복습 $reviewPosition · ${ui.question?.script?.title.orEmpty()}", style = MaterialTheme.typography.titleMedium)
         else if (expressions.isNotEmpty()) SectionCard(title = "오류 노트 교정 표현") {
@@ -183,7 +192,9 @@ fun SpeakingScreen(
                 Text(ui.error ?: "질문을 불러오는 중입니다.")
                 if (recall && ui.error != null) TextButton(onClick = onScripts) { Text("내 스크립트 열기") }
             }
-            if (onReviewNext != null && ui.error != null) TextButton(onClick = onReviewNext) { Text(nextLabel) }
+            if (onReviewNext != null && ui.error != null) TextButton(onClick = onReviewNext) {
+                Text(if (reviewPosition != null) "건너뛰기" else nextLabel)
+            }
             return@Column
         }
 
@@ -269,11 +280,17 @@ fun SpeakingScreen(
         }
         PracticePanel(ui, onOpenFrames)
 
-        ui.error?.let { Banner(it, "닫기", tone = MaterialTheme.colorScheme.error) { vm.dismissError() } }
+        if (ui.result == null) {
+            ui.error?.let { Banner(it, "닫기", tone = MaterialTheme.colorScheme.error) { vm.dismissError() } }
+        }
 
         ui.check?.let { if (ui.result != null) CheckCard(it, vm) }
 
-        ui.result?.let { ResultPanel(it, ui, vm, onRetry = { onMic() }, onNext = onReviewNext ?: vm::next, nextLabel = nextLabel) }
+        ui.result?.let {
+            ResultPanel(it, ui, vm, onRetry = { onMic() },
+                onNext = if (reviewPosition != null) vm::completeScriptReview else onReviewNext ?: vm::next,
+                nextLabel = nextLabel)
+        }
 
         Spacer(Modifier.height(24.dp))
     }

@@ -70,6 +70,8 @@ data class SpeakingUi(
     /** The shown result was analysed locally and can be sent to the AI on request. */
     val aiAvailable: Boolean = false,
     val aiRunning: Boolean = false,
+    val savingReview: Boolean = false,
+    val reviewFinished: Boolean = false,
     /** Why the AI button is not shown for this result; null when it is (or the result is from the AI). */
     val aiHint: String? = null,
 )
@@ -78,6 +80,7 @@ class SpeakingViewModel(
     private val c: AppContainer,
     private val capture: SpeakingCapture,
     private val correctionExpressions: List<String> = emptyList(),
+    private val manualReview: Boolean = false,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(SpeakingUi())
     val ui: StateFlow<SpeakingUi> = _ui
@@ -439,6 +442,7 @@ class SpeakingViewModel(
             guidedRetry = sceneTurn == SceneStep.RETRY || q.diagnosticPractice != null || q.storyPractice,
             diagnosticPractice = q.diagnosticPractice.takeIf { completeReview },
             correctionExpressions = correctionExpressions,
+            manualReview = manualReview,
         )
         val examEpochDay = c.exams.focusEpochDay()
         // Only local analysis runs here. The AI evaluation is the learner's choice on the result screen (runAi).
@@ -504,12 +508,30 @@ class SpeakingViewModel(
     private var savedRequest: SavedRequest? = null
     private var aiJob: Job? = null
 
+    fun completeScriptReview() {
+        val u = _ui.value
+        val shown = u.result ?: return
+        val saved = savedRequest?.takeIf { it.attemptId == shown.attempt.id } ?: return
+        if (!manualReview || u.phase != Phase.RESULT || u.aiRunning || u.savingReview || u.reviewFinished) return
+        _ui.update { it.copy(savingReview = true, error = null) }
+        viewModelScope.launch {
+            try {
+                c.practice.completeScriptReview(saved.req, shown, saved.examEpochDay)
+                _ui.update { it.copy(savingReview = false, reviewFinished = true) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _ui.update { it.copy(savingReview = false, error = "복습 완료를 저장하지 못했어요. 다시 시도해 주세요.") }
+            }
+        }
+    }
+
     /** Runs the AI evaluation on the shown, already saved answer and replaces its local result. */
     fun runAi() {
         val u = _ui.value
         val shown = u.result ?: return
         val saved = savedRequest?.takeIf { it.attemptId == shown.attempt.id } ?: return
-        if (u.phase != Phase.RESULT || u.aiRunning || aiJob?.isActive == true) return
+        if (u.phase != Phase.RESULT || u.aiRunning || u.savingReview || u.reviewFinished || aiJob?.isActive == true) return
         _ui.update { it.copy(aiRunning = true, error = null) }
         aiJob = viewModelScope.launch {
             val ai = c.realAi(c.settings.current())

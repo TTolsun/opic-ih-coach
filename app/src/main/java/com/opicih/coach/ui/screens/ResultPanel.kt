@@ -2,6 +2,7 @@ package com.opicih.coach.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ExpandLess
@@ -31,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,13 +72,36 @@ internal fun ResultPanel(r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewMod
     val fb = r.feedback
     val a = r.attempt
     val isAi = fb.source == "AI"
+    val manualReview = r.metrics.reviewCompleted != null
+    val saving = ui.savingReview || ui.reviewFinished
     val scoreKind = ScoreKind.of(a.mode)
     var details by rememberSaveable(a.id) { mutableStateOf(false) }
 
+    val header = remember(a.id) { BringIntoViewRequester() }
+    // The analysis button can be a full screen below the updated feedback or error.
+    LaunchedEffect(a.id, isAi, ui.error) {
+        if (isAi || ui.error != null) header.bringIntoView()
+    }
     SectionCard(
         title = "결과",
-        trailing = { SourceTag(if (isAi) "AI 분석 (${fb.engine.ifBlank { "AI" }})" else "로컬 분석 (AI 아님)", if (isAi) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
+        trailing = {
+            Box(Modifier.bringIntoViewRequester(header)) {
+                when {
+                    ui.aiRunning -> SourceTag("AI 분석 중", MaterialTheme.colorScheme.primary)
+                    isAi -> SourceTag("AI 분석 (${fb.engine.ifBlank { "AI" }})", MaterialTheme.colorScheme.primary)
+                    else -> SourceTag("로컬 분석 (AI 아님)")
+                }
+            }
+        },
     ) {
+        ui.error?.let {
+            Banner(it, "닫기", tone = MaterialTheme.colorScheme.error) { vm.dismissError() }
+            Spacer(Modifier.height(8.dp))
+        }
+        if (manualReview) {
+            Text("연습 기록을 저장했어요. 복습은 완료 버튼을 눌러야 끝나요.", style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(8.dp))
+        }
         if (fb.scoreMeasured) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("${fb.score}", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
@@ -173,8 +200,24 @@ internal fun ResultPanel(r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewMod
         }
 
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Icon(Icons.Filled.Mic, null); Spacer(Modifier.width(8.dp)); Text("같은 질문 다시 말하기", style = MaterialTheme.typography.titleMedium)
+        if (manualReview) {
+            val actions = remember(a.id) { BringIntoViewRequester() }
+            LaunchedEffect(a.id) {
+                if (!isAi && ui.error == null) actions.bringIntoView()
+            }
+            Column(Modifier.bringIntoViewRequester(actions), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = onNext, enabled = !saving && !ui.aiRunning,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(if (saving) "저장 중…" else nextLabel)
+                }
+                OutlinedButton(onClick = vm::retry, enabled = !saving && !ui.aiRunning, modifier = Modifier.fillMaxWidth()) {
+                    Text("이 대본 더 연습하기")
+                }
+            }
+        } else {
+            Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons.Filled.Mic, null); Spacer(Modifier.width(8.dp)); Text("같은 질문 다시 말하기", style = MaterialTheme.typography.titleMedium)
+            }
         }
         // FlowRow, not Row: with a large system font the three buttons do not fit one line, and a Row squeezed
         // "다음 질문" into a one-character-wide column. Here it moves to the next line instead.
@@ -187,12 +230,12 @@ internal fun ResultPanel(r: AnalyzedAttempt, ui: SpeakingUi, vm: SpeakingViewMod
                 FilledTonalButton(onClick = { vm.playRecording(1.0f) }) { Icon(Icons.Filled.PlayArrow, null); Text("내 녹음", maxLines = 1) }
                 OutlinedButton(onClick = { vm.playRecording(0.75f) }) { Text("0.75x", maxLines = 1) }
             }
-            when (ui.mode) {
+            if (!saving && (!manualReview || !ui.aiRunning)) when (ui.mode) {
                 PracticeMode.READ_LISTEN -> FilledTonalButton(onClick = { vm.setMode(PracticeMode.KEYWORD) }) { Text("키워드로 말하기") }
                 PracticeMode.KEYWORD -> FilledTonalButton(onClick = { vm.setMode(PracticeMode.BLIND) }) { Text("안 보고 말하기") }
                 else -> Unit
             }
-            OutlinedButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, null); Text(nextLabel, maxLines = 1) }
+            if (!manualReview) OutlinedButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, null); Text(nextLabel, maxLines = 1) }
             if (ui.question?.recallScript == null && ui.question?.diagnosticPractice == null && a.mode == PracticeMode.FREE.name && !ui.transferUnavailable) {
                 OutlinedButton(onClick = vm::nextSameType) { Text("같은 유형 새 질문") }
             }

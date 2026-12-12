@@ -12,6 +12,7 @@ import com.opicih.coach.analysis.Feedback
 import com.opicih.coach.analysis.PauseMetrics
 import com.opicih.coach.data.prefs.CaptureMode
 import com.opicih.coach.data.prefs.Settings
+import com.opicih.coach.learning.CAPTURE_CLOUD_STT
 import com.opicih.coach.learning.CapturePolicy
 import com.opicih.coach.data.db.PracticeMode
 import com.opicih.coach.data.repo.PracticeRepository
@@ -48,6 +49,24 @@ class AiOnDemandTest {
 
         val short = PracticeRepository.analyze(request("I went there."), ai = null)
         assertFalse(PracticeRepository.canEvaluateWithAi(short))
+    }
+
+    @Test fun failedEvaluationRetriesWithTheSavedTranscriptWithoutAnotherAudioUpload() = runBlocking {
+        val recording = request("").copy(captureMode = "RECORD_ONLY", audioPath = "answer.wav",
+            captureNote = CapturePolicy.ON_REQUEST_NOTE)
+        val local = PracticeRepository.analyze(recording, ai = null)
+        assertEquals(recording, PracticeRepository.evaluationRequest(recording, local))
+
+        val text = "Last weekend I went to the library and I saw a friend there."
+        val transcribed = recording.copy(transcript = text, captureMode = CAPTURE_CLOUD_STT, captureNote = null)
+        val failed = PracticeRepository.analyze(transcribed, FakeAi(Result.failure(IllegalStateException("timeout"))))
+        assertEquals("timeout", failed.aiError)
+        assertFalse(PracticeRepository.needsTranscript(failed))
+        val retry = PracticeRepository.evaluationRequest(recording, failed)
+        assertEquals(transcribed, retry)
+        val success = PracticeRepository.analyze(retry, FakeAi(Result.success(Feedback(score = 80, source = "AI"))))
+        assertEquals("AI", success.feedback.source)
+        assertEquals(text, success.attempt.transcript)
     }
 
     @Test fun aiResultIsNotOfferedAgain() = runBlocking {

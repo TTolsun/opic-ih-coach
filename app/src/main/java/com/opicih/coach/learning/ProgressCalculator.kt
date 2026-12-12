@@ -83,7 +83,8 @@ object ProgressCalculator {
     fun withoutAttempt(log: DailyLogEntity, a: PracticeAttemptEntity): DailyLogEntity = log.copy(
         speakingMs = (log.speakingMs - a.effectiveSpeechMs).coerceAtLeast(0),
         attempts = (log.attempts - 1).coerceAtLeast(0),
-        scriptsReviewed = (log.scriptsReviewed - if (a.scriptId != null) 1 else 0).coerceAtLeast(0),
+        // Manual completion belongs to the script, independent of deleting a recording.
+        scriptsReviewed = (log.scriptsReviewed - if (a.scriptId != null && AttemptMetrics.from(a)?.reviewCompleted == null) 1 else 0).coerceAtLeast(0),
     )
 
     /** Readiness signals since [sinceEpochMs]. [attempts] are ordered newest first. */
