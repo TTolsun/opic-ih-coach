@@ -69,6 +69,33 @@ class HomeStateTest {
         assertEquals(3, review.task.targetCount)
         assertTrue(!review.done)
         assertEquals(listOf(5L, 1L), state.reviewIds)
+        assertEquals(listOf(2L), state.completedReviews.map { it.id })
+    }
+
+    @Test fun completedScriptsRemainSelectableAfterFinishingTheGoalEvenWithNoAttemptMetadata() {
+        val midnight = today.atStartOfDay(com.opicih.coach.data.repo.ExamRepository.KST).toInstant().toEpochMilli()
+        val scripts = (1L..4L).map { id ->
+            script(id, "Travel", 50).copy(lastReviewedAt = midnight + id, dueEpochDay = today.plusDays(3).toEpochDay())
+        } + listOf(
+            script(5, "Old", 50).copy(lastReviewedAt = midnight - 1),
+            script(6, "Empty", 50).copy(lastReviewedAt = midnight, original = ""),
+            script(7, "Sample", 50).copy(lastReviewedAt = midnight,
+                source = com.opicih.coach.data.db.ContentSource.AI_SAMPLE.name),
+        )
+        val state = buildHomeState(today, Settings(), scripts, emptyList(), emptyList(), emptyList(), 0)
+        assertTrue(state.tasks.single { it.task.type == TaskType.REVIEW }.done)
+        assertTrue(state.reviewIds.isEmpty())
+        assertEquals(listOf(4L, 3L, 2L, 1L), state.completedReviews.map { it.id })
+    }
+
+    @Test fun repeatListUsesTheDeviceDayAndDoesNotIncludeYesterdaysReviews() {
+        val now = today.atStartOfDay(com.opicih.coach.data.repo.ExamRepository.KST)
+        val start = today.minusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        val scripts = listOf(script(1, "First", 50).copy(lastReviewedAt = start),
+            script(2, "Old", 50).copy(lastReviewedAt = start - 1))
+        val state = buildHomeState(today, Settings(), scripts, emptyList(), emptyList(), emptyList(), 0,
+            now = now, studyZone = java.time.ZoneOffset.UTC)
+        assertEquals(listOf(1L), state.completedReviews.map { it.id })
     }
 
     @Test fun completedMorningMovesHighlightWhenDeviceAndExamDatesDiffer() {
