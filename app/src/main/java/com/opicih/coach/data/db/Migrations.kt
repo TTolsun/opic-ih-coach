@@ -5,6 +5,12 @@ package com.opicih.coach.data.db
  * against a real SQLite file (see MigrationTest). AppDatabase only executes these lists.
  */
 object MigrationSql {
+    val V13_TO_V14 = listOf(
+        "ALTER TABLE stories ADD COLUMN whenKo TEXT",
+        "ALTER TABLE stories ADD COLUMN eventKo TEXT",
+        "ALTER TABLE stories ADD COLUMN resultKo TEXT",
+        "ALTER TABLE stories ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0",
+    )
     val V12_TO_V13 = listOf("sceneText", "sceneKeywords", "sceneMeaning").map { "ALTER TABLE scripts ADD COLUMN $it TEXT" }
     val V11_TO_V12 = listOf("ALTER TABLE stories ADD COLUMN sourcePassages TEXT")
 

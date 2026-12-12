@@ -54,6 +54,28 @@ class StoryLinksTest {
         assertTrue(StoryMap.build(stories, listOf(roleplay)).withoutStory.isEmpty())
     }
 
+    @Test fun deletingOnlyRemovesExactLinksAndDoesNotLetTheSeedReattachThem() {
+        val mixed = seeded("Mixed", "Travel", "S10; S1,U2 S1")
+        val only = seeded("Favorite Movies", "Movies", "S1")
+        val changes = StoryMap.withoutStories(
+            listOf(mixed, only, seeded("Other", "Music", null), seeded("Kept", "Music", "S10")), setOf("S1")
+        )
+        assertEquals(listOf(mixed.copy(storyIds = "S10,U2"), only.copy(storyIds = "")), changes)
+        assertTrue(planStoryLinks(seed, changes).isEmpty())
+    }
+
+    @Test fun storyScenesAndDeletedDefaultsSurviveBackup() = with(BackupManager.Companion) {
+        val stories = listOf(
+            StoryEntity("U1", "기차 여행", "기차를 놓쳤다", "user", "여행", whenKo = "지난여름",
+                eventKo = "늦잠을 잤다", resultKo = "버스를 탔다"),
+            StoryEntity("S1", "", "", "", "", deleted = true),
+        )
+        val snapshot = BackupManager.Snapshot(stories = stories.map { it.toBackup() })
+        assertEquals(stories, decode(encode(snapshot)).stories.map { it.toEntity() })
+        val old = decode("""{"version":12,"stories":[{"id":"S1","titleKo":"집","summary":"이사","tags":"home","reusableFor":"house"}]}""")
+        assertEquals(StoryEntity("S1", "집", "이사", "home", "house"), old.stories.single().toEntity())
+    }
+
     @Test fun learnerMadeStoriesSurviveABackupRoundTrip() = with(BackupManager.Companion) {
         val own = StoryEntity("U1731560000000", "어릴 적 치과", "충치 치료가 무서웠음", "user", "병원, 어린 시절", "I remember my first visit to the dentist.", "I visited the dentist.")
         val back = decode(encode(BackupManager.Snapshot(stories = listOf(own.toBackup()))))

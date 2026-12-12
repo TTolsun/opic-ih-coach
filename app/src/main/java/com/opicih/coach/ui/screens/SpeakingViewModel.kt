@@ -93,7 +93,7 @@ class SpeakingViewModel(
     private var untranscribed: CaptureResult? = null
 
     internal fun openSceneTurn(turn: SceneStep, question: QuestionItem) {
-        if (sceneTurn == turn) return
+        if (sceneTurn == turn && _ui.value.question == question) return
         stopAudio()
         sceneTurn = turn
         _ui.update { it.copy(mode = PracticeMode.FREE, liveText = "") }
@@ -395,7 +395,8 @@ class SpeakingViewModel(
             val st = c.settings.current()
             val onRequest = activeChoice?.transcribeOnRequest == true
             val r = capture.stop(if (onRequest) null else c.transcriber(st))
-            if (sceneTurn != null && !SpeakingDiagnostic.hasUsableTranscript(r.transcript)) {
+            val interruptedStory = !completeReview && _ui.value.question?.storyPractice == true
+            if (sceneTurn != null && (interruptedStory || !SpeakingDiagnostic.hasUsableTranscript(r.transcript))) {
                 untranscribed = r
                 _ui.update { it.copy(phase = Phase.IDLE, showTypedFallback = true,
                     error = "영어 답변을 확인할 수 없어요. 말한 내용을 입력하거나 다시 녹음해 주세요.") }
@@ -435,7 +436,7 @@ class SpeakingViewModel(
             speakingReviewId = q.reviewId.takeIf { completeReview },
             missionQuestion = q.missionQuestion,
             // An interrupted retry is still guided, but cannot complete the daily task.
-            guidedRetry = sceneTurn == SceneStep.RETRY || q.diagnosticPractice != null,
+            guidedRetry = sceneTurn == SceneStep.RETRY || q.diagnosticPractice != null || q.storyPractice,
             diagnosticPractice = q.diagnosticPractice.takeIf { completeReview },
             correctionExpressions = correctionExpressions,
         )

@@ -87,7 +87,7 @@ SAIL 브랜치가 main에 병합되어 main도 DB v3입니다. 휴대폰에는 �
 - main은 이제 DB v3입니다. v2 빌드(이 병합 이전 main)를 v3 기기에 설치하면 실행하자마자 종료됩니다.
 
 **시험 후(12월) 기능**
-- 발음·억양 평가(음향 기반), 모의시험 AI 통합 평가, 스토리 뱅크 편집 화면
+- 발음·억양 평가(음향 기반), 모의시험 AI 통합 평가
 - 정식 릴리스 빌드(서명, R8, 아이콘 라이브러리 정리로 43MB 줄이기)
 - UI 자동 테스트(현재 JVM 단위 테스트 67개만 있음)
 
@@ -218,7 +218,7 @@ com.opicih.coach
 | `DailyLogEntity` | date(PK), speakingMs, attempts, tasksDoneJson, minutesGoal, morningDone |
 | `MockTestEntity` / `MockAnswerEntity` | 설정(survey, selfLevel, 12/15문항), 시작/종료, 리포트 JSON / 문항별 attempt 연결 |
 | `ExamEntity` | id, date, type(FIRST/RETAKE), resultGrade?, note |
-| `StoryEntity` | id, titleKo, summary, tags(JSON), reusableFor(JSON 질문유형) — 스토리 뱅크 |
+| `StoryEntity` | id, titleKo, summary, tags, reusableFor, commonAnswer, sourcePassages, whenKo, eventKo, resultKo, deleted. 스크립트 탭의 스토리 뱅크에서 편집하고 돌려 말하기를 연습합니다. |
 
 DataStore 설정: 시험일, 알람(시간/on/소리/진동/정확알람), 학습 모드(Quick10/Standard30/Intensive60), survey 선택, self-assessment, 캡처 모드, TTS 속도, AI(사용 여부, 모델, effort, 텍스트 전송 동의, 음성 전송 동의), 오디오 보관일수(기본 14일), focusTopics(모의시험 결과 반영).
 
