@@ -434,8 +434,9 @@ class SpeakingViewModel(
             pauses = pauses, transcriptFromDeviceStt = fromStt, requiredTense = q.requiredTense, mission = q.mission, target = target, captureNote = captureNote,
             speakingReviewId = q.reviewId.takeIf { completeReview },
             missionQuestion = q.missionQuestion,
-            guidedRetry = sceneTurn == SceneStep.RETRY,
-            diagnosticPractice = q.diagnosticPractice,
+            // An interrupted retry is still guided, but cannot complete the daily task.
+            guidedRetry = sceneTurn == SceneStep.RETRY || q.diagnosticPractice != null,
+            diagnosticPractice = q.diagnosticPractice.takeIf { completeReview },
             correctionExpressions = correctionExpressions,
         )
         val examEpochDay = c.exams.focusEpochDay()

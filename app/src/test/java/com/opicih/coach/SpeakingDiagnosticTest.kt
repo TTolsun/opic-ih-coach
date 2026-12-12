@@ -2,6 +2,9 @@ package com.opicih.coach
 
 import com.opicih.coach.ai.DiagnosticAssessment
 import com.opicih.coach.analysis.DiscourseAnalyzer
+import com.opicih.coach.data.backup.BackupManager
+import com.opicih.coach.data.backup.BackupManager.Companion.toBackup
+import com.opicih.coach.data.backup.BackupManager.Companion.toEntity
 import com.opicih.coach.data.db.DailyLogEntity
 import com.opicih.coach.data.db.ExamType
 import com.opicih.coach.data.prefs.LearnerGrade
@@ -167,6 +170,11 @@ class SpeakingDiagnosticTest {
         assertEquals(DiagnosticCriterion.TASK, WeaknessAnalyzer.diagnosticFocus(missing, higher)?.criterion)
     }
 
+    private fun retryFor(answer: PracticeAttemptEntity, metrics: AttemptMetrics) = answer.copy(
+        id = 10, mode = PracticeMode.FREE.name, trainingSessionId = null, wordCount = metrics.discourse.wordCount,
+        metricsJson = appJson.encodeToString(AttemptMetrics.serializer(), metrics),
+    )
+
     @Test fun `home schedules one grounded retry and only that retry completes its daily task`() {
         val rows = session.map { it.observed(DiagnosticCriterion.TIME, DiagnosticStatus.PARTIAL) }
         val gap = WeaknessAnalyzer.diagnosticFocus(rows, profile)!!
@@ -177,13 +185,31 @@ class SpeakingDiagnosticTest {
         assertFalse(state.tasks.single { it.task.diagnostic == gap }.done)
         val metrics = AttemptMetrics(DiscourseAnalyzer.analyze(shortAnswer), diagnosticPractice = gap.practice)
         assertFalse(metrics.usableForIndependentAssessment)
-        val retry = rows.first().copy(mode = PracticeMode.FREE.name, metricsJson = appJson.encodeToString(AttemptMetrics.serializer(), metrics))
+        val answer = rows.single { it.id == gap.answerId }
+        val retry = retryFor(answer, metrics)
+        val interrupted = retryFor(answer, metrics.copy(guidedRetry = true, diagnosticPractice = null))
+        assertFalse(home(rows + interrupted).tasks.single { it.task.diagnostic == gap }.done)
         assertTrue(home(rows + retry).tasks.single { it.task.diagnostic == gap }.done)
         assertFalse(home(rows + retry.copy(createdAt = start - 1)).tasks.single { it.task.diagnostic == gap }.done)
+        val silent = retry.copy(transcript = "", wordCount = 0, captureMode = "RECORD_ONLY", durationMs = 3000)
+        assertFalse(home(rows + silent).tasks.single { it.task.diagnostic == gap }.done)
+        assertTrue(home(rows + silent.copy(speechMs = 1500)).tasks.single { it.task.diagnostic == gap }.done)
         for (untilExam in 0L..2L) {
             val plan = PlanGenerator.forExam(day, ExamType.OPIC, day.plusDays(untilExam), 30, 3, false, diagnostic = gap)
             assertTrue(plan.tasks.none { it.diagnostic != null })
         }
+    }
+
+    @Test fun `restoring a backup keeps the retry linked to its original diagnostic answer`() {
+        val rows = session.map { it.observed(DiagnosticCriterion.TIME, DiagnosticStatus.PARTIAL) }
+        val gap = WeaknessAnalyzer.diagnosticFocus(rows, profile)!!
+        val metrics = AttemptMetrics(DiscourseAnalyzer.analyze(shortAnswer), diagnosticPractice = gap.practice)
+        val retry = retryFor(rows.single { it.id == gap.answerId }, metrics)
+        val backup = BackupManager.Snapshot(attempts = (rows + retry).map { it.toBackup() })
+        val restored = BackupManager.decode(BackupManager.encode(backup)).attempts.map { it.toEntity() }
+        val focus = WeaknessAnalyzer.diagnosticFocus(restored, profile)!!
+        assertEquals(gap.answerId, focus.answerId)
+        assertEquals(focus.practice, AttemptMetrics.from(restored.last())?.diagnosticPractice)
     }
 
     private fun response(status: String, quote: String) = """

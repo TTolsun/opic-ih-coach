@@ -133,7 +133,8 @@ fun buildHomeState(
         it.createdAt in start until end && AttemptMetrics.from(it)?.usedCorrection != null
     }
     val diagnosticDone = diagnostic != null && attempts.any {
-        it.createdAt in start until end && AttemptMetrics.from(it)?.diagnosticPractice == diagnostic.practice
+        it.createdAt in start until end && (it.wordCount > 0 || it.speechMs > 0) &&
+            AttemptMetrics.from(it)?.diagnosticPractice == diagnostic.practice
     }
     val tasks = TodayProgress.statuses(plan, log, reviewedToday.size, correctionCount, diagnosticDone)
     val weak = ProgressCalculator.weakTopics(attempts, s.surveyTopics).map { t ->

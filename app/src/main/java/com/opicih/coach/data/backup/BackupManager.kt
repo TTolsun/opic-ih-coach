@@ -51,13 +51,13 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         fun restoresFrames(snap: Snapshot): Boolean = snap.version >= 5
 
         /**
-         * Columns deliberately left out, per entity. Auto-generated ids are re-created on insert (nothing references
-         * them), audio stays on the device, and import sources (raw imported files) are not backed up.
+         * Unreferenced ids are re-created on insert. Diagnostic retries reference original attempt ids.
+         * Audio stays on the device, and import sources (raw imported files) are not backed up.
          */
         val NOT_BACKED_UP: Map<Class<*>, Set<String>> = mapOf(
             ScriptEntity::class.java to setOf("importId"),
             ScriptRevisionEntity::class.java to setOf("id"),
-            PracticeAttemptEntity::class.java to setOf("id", "audioPath"),
+            PracticeAttemptEntity::class.java to setOf("audioPath"),
             ErrorPatternEntity::class.java to setOf("id"),
             ChunkEntity::class.java to setOf("id"),
             ExamStatusEventEntity::class.java to setOf("id"),
@@ -84,8 +84,8 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
 
         fun PracticeAttemptEntity.toBackup() = BAttempt(scriptId, topic, questionText, questionType, mode, transcript, captureMode,
             durationMs, speechMs, longPauseCount, wordCount, wpm, coverage, score, metricsJson, feedbackJson, feedbackSource, createdAt,
-            trainingSessionId, mockId, speakingReviewDueEpochDay)
-        fun BAttempt.toEntity() = PracticeAttemptEntity(scriptId = scriptId, topic = topic, questionText = questionText,
+            trainingSessionId, mockId, speakingReviewDueEpochDay, id)
+        fun BAttempt.toEntity() = PracticeAttemptEntity(id = id, scriptId = scriptId, topic = topic, questionText = questionText,
             questionType = questionType, mode = mode, transcript = transcript, captureMode = captureMode, durationMs = durationMs,
             speechMs = speechMs, longPauseCount = longPauseCount, wordCount = wordCount, wpm = wpm, coverage = coverage, score = score,
             metricsJson = metricsJson, feedbackJson = feedbackJson, feedbackSource = feedbackSource, mockId = mockId,
@@ -192,6 +192,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         val coverage: Float?, val score: Int, val metricsJson: String, val feedbackJson: String, val feedbackSource: String,
         val createdAt: Long, val trainingSessionId: Long? = null, val mockId: Long? = null,
         val speakingReviewDueEpochDay: Long? = null,
+        val id: Long = 0L,
     )
     @Serializable data class BError(val key: String, val category: String, val example: String, val correction: String, val count: Int, val lastSeen: Long)
     @Serializable data class BChunk(
