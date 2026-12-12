@@ -77,6 +77,8 @@ data class AttemptMetrics(
     val guidedRetry: Boolean = false,
     val usedCorrection: String? = null,
     val diagnosticPractice: DiagnosticPractice? = null,
+    /** Null for ordinary practice and older records. A manual review starts pending. */
+    val reviewCompleted: Boolean? = null,
 ) {
     val usableForIndependentAssessment: Boolean
         get() = diagnosticPractice == null && !guidedRetry && coaching?.usableForIndependentAssessment != false
@@ -249,6 +251,7 @@ class PracticeRepository(private val db: AppDatabase) {
         val guidedRetry: Boolean = false,
         val diagnosticPractice: DiagnosticPractice? = null,
         val correctionExpressions: List<String> = emptyList(),
+        val manualReview: Boolean = false,
     )
 
     /**
@@ -259,6 +262,26 @@ class PracticeRepository(private val db: AppDatabase) {
         // The network call stays outside the transaction.
         val result = analyze(req, ai)
         return db.withTransaction { persist(req, result, examEpochDay) }
+    }
+
+    /** Explicitly confirm the displayed attempt. A repeat tap or a delayed AI response cannot advance it twice. */
+    suspend fun completeScriptReview(req: Request, shown: AnalyzedAttempt, examEpochDay: Long?) = db.withTransaction {
+        val attempt = checkNotNull(dao.attempt(shown.attempt.id))
+        val script = checkNotNull(dao.script(checkNotNull(attempt.scriptId)))
+        check(req.manualReview && req.script?.id == script.id && attempt.createdAt == shown.attempt.createdAt)
+        val metrics = checkNotNull(AttemptMetrics.from(attempt))
+        if (metrics.reviewCompleted == true) return@withTransaction
+        check(metrics.reviewCompleted == false && attempt.metricsJson == shown.attempt.metricsJson &&
+            attempt.feedbackJson == shown.attempt.feedbackJson && attempt.transcript == shown.attempt.transcript)
+        val now = System.currentTimeMillis()
+        val today = LocalDate.now().toEpochDay()
+        val confirmed = metrics.copy(reviewCompleted = true)
+        val updated = checkNotNull(scriptProgress(req.copy(script = script, transcript = attempt.transcript),
+            shown.feedback, confirmed, today, examEpochDay))
+        dao.updateAttempt(attempt.copy(metricsJson = appJson.encodeToString(AttemptMetrics.serializer(), confirmed)))
+        dao.updateScript(updated.copy(lastReviewedAt = now))
+        val log = dao.dailyLog(today) ?: DailyLogEntity(today)
+        dao.upsertDailyLog(log.copy(scriptsReviewed = log.scriptsReviewed + 1))
     }
 
     suspend fun saveHotelAnswer(req: Request): List<PracticeAttemptEntity> {
@@ -328,6 +351,18 @@ class PracticeRepository(private val db: AppDatabase) {
         /** Shorter answers are not sent to the AI: there is too little to evaluate. */
         internal const val AI_MIN_WORDS = 5
 
+        // The screen retains the original recording request. After a successful transcription,
+        // retry only the evaluation, even if the audio is gone or audio consent has changed.
+        internal fun evaluationRequest(original: Request, saved: AnalyzedAttempt): Request {
+            val attempt = saved.attempt
+            if (original.transcript.isNotBlank() || attempt.transcript.isBlank() ||
+                attempt.captureMode != CAPTURE_CLOUD_STT) return original
+            return original.copy(
+                transcript = attempt.transcript, captureMode = CAPTURE_CLOUD_STT,
+                transcriptFromDeviceStt = false, captureNote = null,
+            )
+        }
+
         /** True when [saved] is a recording kept without text, to be transcribed when the learner asks. */
         fun needsTranscript(saved: AnalyzedAttempt): Boolean =
             saved.attempt.transcript.isBlank() && saved.attempt.audioPath != null
@@ -362,6 +397,7 @@ class PracticeRepository(private val db: AppDatabase) {
          * ([Request.script]). Null when the answer does not grade the script. lastReviewedAt is left to the caller.
          */
         internal fun scriptProgress(req: Request, feedback: Feedback, metrics: AttemptMetrics, today: Long, examEpochDay: Long?): ScriptEntity? {
+            if (req.manualReview && metrics.reviewCompleted != true) return null
             val s = req.script?.takeIf { req.transcript.isNotBlank() } ?: return null
             val masteryScore = if (req.mode == PracticeMode.VARIATION) {
                 feedback.relevance.takeIf { feedback.source == "AI" }?.let {
@@ -459,6 +495,7 @@ class PracticeRepository(private val db: AppDatabase) {
                 guidedRetry = req.guidedRetry,
                 diagnosticPractice = req.diagnosticPractice,
                 usedCorrection = CorrectionExpressions.matched(req.correctionExpressions, text),
+                reviewCompleted = if (req.manualReview) false else null,
             )
             val speechMs = req.pauses?.speechMs ?: 0L
             val attempt = PracticeAttemptEntity(
@@ -490,7 +527,7 @@ class PracticeRepository(private val db: AppDatabase) {
             log.copy(
                 speakingMs = log.speakingMs + attempt.effectiveSpeechMs,
                 attempts = log.attempts + 1,
-                scriptsReviewed = log.scriptsReviewed + if (req.script != null) 1 else 0,
+                scriptsReviewed = log.scriptsReviewed + if (req.script != null && !req.manualReview) 1 else 0,
                 mockDone = log.mockDone || req.mode == PracticeMode.MOCK,
             )
         )
@@ -543,16 +580,16 @@ class PracticeRepository(private val db: AppDatabase) {
         examEpochDay: Long?,
     ): Result<AnalyzedAttempt?> {
         // Network calls stay outside the transaction.
-        var full = req
-        if (req.transcript.isBlank()) {
+        val prepared = evaluationRequest(req, saved)
+        val transcribed = prepared.transcript.isBlank()
+        val full = if (transcribed) {
             val audio = req.audioPath?.let { java.io.File(it) }?.takeIf { it.exists() }
                 ?: return Result.failure(IllegalStateException("녹음 파일이 없어 받아쓸 수 없습니다."))
             val t = transcriber ?: return Result.failure(IllegalStateException("설정에서 녹음 전사와 음성 외부 전송 동의를 켜야 받아쓸 수 있습니다."))
             val text = t.transcribe(audio).getOrElse { return Result.failure(it) }
             if (text.isBlank()) return Result.failure(IllegalStateException("녹음에서 영어 문장을 받아쓰지 못했습니다."))
-            full = req.copy(transcript = text, captureMode = CAPTURE_CLOUD_STT, transcriptFromDeviceStt = false, captureNote = null)
-        }
-        val transcribed = full !== req
+            prepared.copy(transcript = text, captureMode = CAPTURE_CLOUD_STT, transcriptFromDeviceStt = false, captureNote = null)
+        } else prepared
         val fresh = analyze(full, ai)
         if (!transcribed && fresh.feedback.source != "AI") {
             return Result.failure(IllegalStateException(fresh.aiError ?: "이 답변은 AI로 분석할 수 없습니다."))
@@ -577,7 +614,7 @@ class PracticeRepository(private val db: AppDatabase) {
 
             val effects = saved.saved
             val before = req.script
-            if (effects != null && before != null) {
+            if (!req.manualReview && effects != null && before != null) {
                 val now = dao.script(before.id)
                 val untouched = now != null && now.lastReviewedAt == (effects.scriptReviewedAt ?: before.lastReviewedAt)
                 if (untouched) {
