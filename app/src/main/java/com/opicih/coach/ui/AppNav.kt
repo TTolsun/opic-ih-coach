@@ -57,6 +57,8 @@ import com.opicih.coach.ui.screens.ProgressScreen
 import com.opicih.coach.ui.screens.SailConversationScreen
 import com.opicih.coach.ui.screens.ScriptDetailScreen
 import com.opicih.coach.ui.screens.SceneDrillScreen
+import com.opicih.coach.ui.screens.StoryBankScreen
+import com.opicih.coach.ui.screens.StoryPracticeScreen
 import com.opicih.coach.ui.screens.ScriptEditScreen
 import com.opicih.coach.ui.screens.ScriptsScreen
 import com.opicih.coach.ui.screens.SettingsScreen
@@ -81,6 +83,7 @@ private const val DIAGNOSTIC_PRACTICE = "diagnosticPractice/{id}/{criterion}"
 
 private val titles = mapOf(
     DIAGNOSTIC_PRACTICE to "진단 후 연습",
+    "storyBank" to "스토리 뱅크", "storyPractice/{id}" to "이야기 돌려 말하기",
     "sceneDrill/{scene}" to "질문 바꿔 말하기",
     SCRIPT_REVIEW to "내 대본 복습", "mockReport/{id}" to "모의시험 결과", "mockRestart/{count}" to "모의시험",
     "speakingHotel" to PracticeMode.HOTEL_ROLEPLAY.label, "frames" to "문장 틀",
@@ -208,7 +211,8 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                         onImport = { nav.navigate("import") },
                         onFrames = { nav.navigate("frames") },
                         onListen = { nav.navigate("listen") },
-                        onSceneDrill = { nav.navigate("sceneDrill/${android.net.Uri.encode(it)}") },
+                    onStoryBank = { nav.navigate("storyBank") },
+                    onSceneDrill = { nav.navigate("sceneDrill/${android.net.Uri.encode(it)}") },
                         pendingOnly = listRoute == "pendingRevisions",
                     )
                 }
@@ -267,6 +271,12 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                     recall = true, prompt = entry.arguments?.getString("question"),
                     onMemorize = { nav.navigate("speaking?scriptId=$it&mode=${PracticeMode.READ_LISTEN.name}") },
                     onScripts = { nav.goTab("scripts") })
+            }
+            composable("storyBank") {
+                StoryBankScreen { nav.navigate("storyPractice/${android.net.Uri.encode(it)}") { launchSingleTop = true } }
+            }
+            composable("storyPractice/{id}") { entry ->
+                StoryPracticeScreen(requireNotNull(entry.arguments?.getString("id"))) { nav.popBackStack() }
             }
             composable("sceneDrill/{scene}") { e ->
                 SceneDrillScreen(requireNotNull(e.arguments?.getString("scene"))) { nav.popBackStack() }
@@ -342,7 +352,7 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
 /** Routes whose open time counts as study (not home / progress / settings / exams / nextExam / import / scriptEdit). */
 internal fun isStudyRoute(route: String?): Boolean = route != null && (
     route == SCRIPT_REVIEW || route == "sceneDrill/{scene}" || route.startsWith("recall?") || route == "scripts" || route == "pendingRevisions" || route == "script/{id}" || route == "review/{id}" || route == "diagnostic" ||
-        listOf("speaking", "mock", "sail", "coach", "morning").any { route.startsWith(it) }
+        route == "storyPractice/{id}" || listOf("speaking", "mock", "sail", "coach", "morning").any { route.startsWith(it) }
     )
 
 private fun NavHostController.goTab(route: String) {

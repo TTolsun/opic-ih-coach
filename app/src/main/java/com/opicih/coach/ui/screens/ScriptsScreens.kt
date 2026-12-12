@@ -99,6 +99,7 @@ fun ScriptsScreen(
     onFrames: () -> Unit,
     onListen: () -> Unit,
     onSceneDrill: (String) -> Unit,
+    onStoryBank: () -> Unit,
     pendingOnly: Boolean = false,
 ) {
     val c = LocalContainer.current
@@ -137,7 +138,10 @@ fun ScriptsScreen(
                 if (!pendingOnly) {
                     Spacer(Modifier.height(8.dp))
                     var showTools by rememberSaveable { mutableStateOf(false) }
-                    TextButton(onClick = { showTools = !showTools }) { Text(if (showTools) "스크립트 관리 접기" else "스크립트 관리") }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = onStoryBank) { Text("스토리 뱅크") }
+                        TextButton(onClick = { showTools = !showTools }) { Text(if (showTools) "스크립트 관리 접기" else "스크립트 관리") }
+                    }
                     if (showTools) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(onClick = onImport, contentPadding = PaddingValues(horizontal = 12.dp)) { Icon(Icons.Filled.FileOpen, null); Spacer(Modifier.width(4.dp)); Text("가져오기") }
                         OutlinedButton(onClick = onNew, contentPadding = PaddingValues(horizontal = 12.dp)) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(4.dp)); Text("직접 작성") }
@@ -271,7 +275,7 @@ fun ScriptDetailScreen(id: Long, onPractice: (Long, PracticeMode) -> Unit, onQue
                 }
                 if (pickStory) StoryPickerDialog(
                     library, StoryMap.storyIdsOf(s), onDismiss = { pickStory = false },
-                    onCreate = { story -> c.dao.insertStories(listOf(story)) },
+                    onCreate = c.scripts::saveStory,
                 ) { ids ->
                     pickStory = false
                     // "" (not null) marks "no story" chosen on purpose, so bundled links are not filled in again.

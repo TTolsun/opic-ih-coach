@@ -138,7 +138,7 @@ internal fun SceneDrillScreen(scene: String, onDone: () -> Unit) {
 }
 
 @Composable
-private fun SceneAnswerControls(vm: SpeakingViewModel, ui: SpeakingUi, step: SceneStep) {
+internal fun SceneAnswerControls(vm: SpeakingViewModel, ui: SpeakingUi, step: SceneStep, ready: Boolean = true) {
     val context = LocalContext.current
     var denied by rememberSaveable { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -147,6 +147,7 @@ private fun SceneAnswerControls(vm: SpeakingViewModel, ui: SpeakingUi, step: Sce
     }
     var typing by rememberSaveable(step) { mutableStateOf(false) }
     var draft by rememberSaveable(step) { mutableStateOf("") }
+    if (!ready) return
     if (denied) MicPermissionBanner()
     ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     when (ui.phase) {

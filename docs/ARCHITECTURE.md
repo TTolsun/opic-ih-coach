@@ -73,7 +73,7 @@ PracticeRepository.analyzeAndSave()
 | `exam_registrations` (v3) | examType(OPIC/SAIL/UNKNOWN), dateLocal("2026-11-11" 또는 "2026-02"), datePrecision(DAY/MONTH), start/endTimeLocal, zoneId(Asia/Seoul), location, status(PLANNED/REGISTERED/COMPLETED/CANCELLED/NO_SHOW), resultGrade, waiverUsed(null=모름), sourceType(USER/EMAIL_IMPORT/OFFICIAL/MIGRATED), verifiedAt, needsReview, legacyExamId | 시험 일정의 단일 출처. 사실만 저장하고 추천은 저장하지 않음 |
 | `exam_status_events` (v3) | registrationId, fromStatus, toStatus, effectiveDate, note | 상태 변경 이력. 취소 이력과 실제 응시를 구분 |
 | `exam_training_sessions` (v3) | examType, kind, startedAt, finishedAt, turnCount, aiCalls, summaryJson | 시험별 묶음 훈련(A2 SAIL 대화에서 사용 예정). 각 턴은 `attempts.trainingSessionId`로 연결 |
-| `stories` | id(S1~S7), titleKo, summary, reusableFor | 개인 경험 스토리 뱅크 |
+| `stories` | id, titleKo, summary, tags, reusableFor, commonAnswer, sourcePassages, whenKo, eventKo, resultKo, deleted | Room v14, 백업 v13. 기본 이야기를 삭제하면 ID와 삭제 표시만 남겨 재설치를 막음. 개인 이야기는 행을 삭제함 |
 | `questions` | topic, text, type, source(USER_LIST/AI_GENERATED) | 질문 은행 |
 
 v2→v3 마이그레이션은 테이블과 nullable 컬럼만 추가합니다. 기존 `exams` 행은 `UNKNOWN + needsReview`로 복사하고, 결과나 복기가 있는 행만 COMPLETED로 둡니다. SQL은 `MigrationSql`에 문자열로 두어 JVM 테스트(`MigrationTest`)가 같은 SQL을 실제 SQLite에서 실행합니다.

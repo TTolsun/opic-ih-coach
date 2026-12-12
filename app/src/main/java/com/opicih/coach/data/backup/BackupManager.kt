@@ -40,7 +40,8 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
          *  4 = adds script glossary lookups. 5 = adds sentence frames. 6 = adds English-Korean script segments.
          *  7 = adds pending free-speaking reviews. 8 = adds stories (the learner can create their own).
          *  9 = adds AI-made glossary entries. 10 = adds each story's shared answer. 11 = adds its source passages. 12 = adds ready-to-practice scripts. */
-        const val CURRENT_VERSION = 12
+        // v13 includes the three story details and explicit removal of bundled stories.
+        const val CURRENT_VERSION = 13
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         fun encode(snap: Snapshot): String = json.encodeToString(Snapshot.serializer(), snap)
         /** Columns missing from older files fall back to the entity defaults. */
@@ -136,8 +137,10 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         fun GlossaryEntryEntity.toBackup() = BGlossary(phrase, forms, kind, meaningKo, noteKo, easier, sourceScriptId, origin, createdAt)
         fun BGlossary.toEntity() = GlossaryEntryEntity(phrase = phrase, forms = forms, kind = kind, meaningKo = meaningKo, noteKo = noteKo,
             easier = easier, sourceScriptId = sourceScriptId, origin = origin, createdAt = createdAt)
-        fun StoryEntity.toBackup() = BStory(id, titleKo, summary, tags, reusableFor, commonAnswer, sourcePassages)
-        fun BStory.toEntity() = StoryEntity(id, titleKo, summary, tags, reusableFor, commonAnswer, sourcePassages)
+        fun StoryEntity.toBackup() = BStory(id, titleKo, summary, tags, reusableFor, commonAnswer, sourcePassages,
+            whenKo, eventKo, resultKo, deleted)
+        fun BStory.toEntity() = StoryEntity(id, titleKo, summary, tags, reusableFor, commonAnswer, sourcePassages,
+            whenKo, eventKo, resultKo, deleted)
         fun ScriptSegmentEntity.toBackup() = BSegment(scriptId, version, sourceHash, kind, idx, en, ko, createdAt)
         fun BSegment.toEntity() = ScriptSegmentEntity(scriptId = scriptId, version = version, sourceHash = sourceHash, kind = kind,
             idx = idx, en = en, ko = ko, createdAt = createdAt)
@@ -217,15 +220,21 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         val phrase: String, val forms: String, val kind: String, val meaningKo: String, val noteKo: String?, val easier: String?,
         val sourceScriptId: Long?, val origin: String, val createdAt: Long,
     )
-    @Serializable data class BStory(val id: String, val titleKo: String, val summary: String, val tags: String, val reusableFor: String, val commonAnswer: String? = null, val sourcePassages: String? = null)
+    @Serializable data class BStory(
+        val id: String, val titleKo: String, val summary: String, val tags: String, val reusableFor: String,
+        val commonAnswer: String? = null, val sourcePassages: String? = null,
+        val whenKo: String? = null, val eventKo: String? = null, val resultKo: String? = null, val deleted: Boolean = false,
+    )
     @Serializable data class BSegment(val scriptId: Long, val version: String, val sourceHash: String, val kind: String, val idx: Int, val en: String, val ko: String, val createdAt: Long = 0)
     @Serializable data class BTrainingSession(val id: Long, val examType: String, val kind: String, val startedAt: Long, val finishedAt: Long?, val turnCount: Int, val aiCalls: Int, val summaryJson: String?)
 
     suspend fun export(uri: Uri, seedVersion: Int) = withContext(Dispatchers.IO) {
         val d = db.dao()
+        // Deleting a story also detaches it from scripts. Read both sides at the same point in time.
+        val (scripts, stories) = db.withTransaction { d.scripts() to d.allStories() }
         val snap = Snapshot(
             seedVersion = seedVersion,
-            scripts = d.scripts().map { it.toBackup() },
+            scripts = scripts.map { it.toBackup() },
             revisions = d.revisions().map { it.toBackup() },
             attempts = d.attempts().map { it.toBackup() },
             errors = d.errors().map { it.toBackup() },
@@ -239,7 +248,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
             lookups = d.lookups().map { it.toBackup() },
             frames = d.frames().map { it.toBackup() },
             segments = d.segments().map { it.toBackup() },
-            stories = d.stories().map { it.toBackup() },
+            stories = stories.map { it.toBackup() },
             glossary = d.glossaryEntries().map { it.toBackup() },
         )
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(encode(snap).toByteArray()) }
@@ -275,8 +284,8 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
             // Same reason: segments belong to the script ids that were just restored from this file.
             // Older files have none: keep the current rows (they are validated by hash, so a mismatching one is simply ignored).
             if (snap.version >= 6) { d.clearSegments(); d.insertSegments(snap.segments.map { it.toEntity() }) }
-            // Stories are added or replaced by id, never cleared: bundled ones are reseeded anyway, and an older file
-            // without stories must not remove the ones restored scripts still point at.
+            // Older backups only merged stories. A complete v13 snapshot also restores deletions.
+            if (snap.version >= 13) d.clearStories()
             if (snap.version >= 8) d.insertStories(snap.stories.map { it.toEntity() })
             // Glossary entries depend on no script id, so an older file keeps the current ones.
             if (snap.version >= 9) { d.clearGlossaryEntries(); d.insertGlossaryEntries(snap.glossary.map { it.toEntity() }) }

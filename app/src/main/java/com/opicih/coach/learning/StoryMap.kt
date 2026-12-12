@@ -31,6 +31,16 @@ object StoryMap {
     fun storyIdsOf(script: ScriptEntity): List<String> =
         script.storyIds.orEmpty().split(',', ' ', ';').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
+    /** An empty link is intentional. Only null links can be filled by the seed loader. */
+    fun withoutStories(scripts: List<ScriptEntity>, removed: Set<String>): List<ScriptEntity> {
+        if (removed.isEmpty()) return emptyList()
+        return scripts.mapNotNull { script ->
+            val ids = storyIdsOf(script)
+            if (ids.none { it in removed }) null
+            else script.copy(storyIds = ids.filterNot { it in removed }.joinToString(","))
+        }
+    }
+
     fun build(stories: List<StoryEntity>, scripts: List<ScriptEntity>): Result {
         val known = stories.associateBy { it.id }
         val uses = stories.mapNotNull { story ->
@@ -74,11 +84,7 @@ object StoryMap {
 
     // The learner's explicit story link grounds these angles. They make no assumptions about its setting or events.
     private fun reuseAngles(type: QuestionType): List<String> = when (type) {
-        QuestionType.PAST_EXPERIENCE -> listOf(
-            "Think back to that experience. What happened first, and what did you do next?",
-            "What part of that experience stands out most to you? Tell me why.",
-            "How did the experience turn out? Tell me what you remember about the ending.",
-        )
+        QuestionType.PAST_EXPERIENCE -> listOf(StoryPractice.ORDER, StoryPractice.MEMORY, StoryPractice.OUTCOME)
         QuestionType.DESCRIPTION -> listOf(
             "How would you describe it to someone who has never seen or experienced it?",
             "Which detail would you point out first? What makes that detail stand out?",

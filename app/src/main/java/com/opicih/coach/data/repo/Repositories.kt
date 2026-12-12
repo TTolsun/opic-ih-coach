@@ -123,6 +123,21 @@ val appJson = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNu
 class ScriptRepository(private val db: AppDatabase) {
     private val dao = db.dao()
     fun scripts() = dao.scriptsFlow()
+
+    suspend fun saveStory(story: StoryEntity) = db.withTransaction {
+        require(story.titleKo.isNotBlank() && !story.deleted)
+        dao.insertStories(listOf(story))
+    }
+
+    suspend fun deleteStory(id: String) = db.withTransaction {
+        val story = dao.story(id) ?: return@withTransaction
+        dao.updateScripts(StoryMap.withoutStories(dao.scripts(), setOf(id)))
+        if (story.id.startsWith("S")) {
+            dao.insertStories(listOf(StoryEntity(id, "", "", "", "", deleted = true)))
+        } else {
+            dao.deleteStory(story)
+        }
+    }
     fun script(id: Long) = dao.scriptFlow(id)
     fun revisions(id: Long) = dao.revisionsFlow(id)
 

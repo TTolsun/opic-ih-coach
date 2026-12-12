@@ -160,8 +160,12 @@ interface AppDao {
     @Update suspend fun updateTrainingSession(s: ExamTrainingSessionEntity)
 
     // ---- Stories / questions
-    @Query("SELECT * FROM stories ORDER BY id") fun storiesFlow(): Flow<List<StoryEntity>>
-    @Query("SELECT * FROM stories ORDER BY id") suspend fun stories(): List<StoryEntity>
+    @Query("SELECT * FROM stories WHERE deleted = 0 ORDER BY id") fun storiesFlow(): Flow<List<StoryEntity>>
+    @Query("SELECT * FROM stories WHERE deleted = 0 ORDER BY id") suspend fun stories(): List<StoryEntity>
+    @Query("SELECT * FROM stories ORDER BY id") suspend fun allStories(): List<StoryEntity>
+    @Query("SELECT * FROM stories WHERE id = :id AND deleted = 0") suspend fun story(id: String): StoryEntity?
+    @Delete suspend fun deleteStory(story: StoryEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun seedStories(stories: List<StoryEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertStories(s: List<StoryEntity>)
     @Query("SELECT * FROM questions ORDER BY topic, id") suspend fun questions(): List<QuestionEntity>
     @Insert suspend fun insertQuestions(q: List<QuestionEntity>)

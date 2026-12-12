@@ -148,6 +148,7 @@ class SeedLoader(private val context: Context, private val db: AppDatabase, priv
         seedOriginal()
         addLaterContent()
         db.withTransaction {
+            removeDeletedStoryLinks()
             val firstInstall = mutableSetOf<Long>()
             val installed = dao.scripts().mapNotNull { script ->
                 val scene = scenes[script.question] ?: return@mapNotNull null
@@ -212,13 +213,20 @@ class SeedLoader(private val context: Context, private val db: AppDatabase, priv
 
     /** Called inside the restore transaction so an incomplete catalog cannot commit a partial restore. */
     suspend fun addScriptsAfterRestore(backupSeedVersion: Int) {
-        if (backupSeedVersion >= SEED_VERSION) return
-        val additions = newBundledScripts(bundledScripts, backupSeedVersion, dao.scripts())
-        insertScripts(additions, LocalDate.now().toEpochDay())
+        if (backupSeedVersion < SEED_VERSION) {
+            val additions = newBundledScripts(bundledScripts, backupSeedVersion, dao.scripts())
+            insertScripts(additions, LocalDate.now().toEpochDay())
+        }
+        removeDeletedStoryLinks()
+    }
+
+    private suspend fun removeDeletedStoryLinks() {
+        val deleted = dao.allStories().filter { it.deleted }.mapTo(mutableSetOf()) { it.id }
+        if (deleted.isNotEmpty()) dao.updateScripts(StoryMap.withoutStories(dao.scripts(), deleted))
     }
 
     private suspend fun seedReferenceContent(c: SeedContent, today: Long) {
-        dao.insertStories(c.stories.map { StoryEntity(it.id, it.titleKo, it.summary, it.tags, it.reusableFor) })
+        dao.seedStories(c.stories.map { StoryEntity(it.id, it.titleKo, it.summary, it.tags, it.reusableFor) })
         c.errors.forEach { e -> if (dao.error(e.key) == null) dao.upsertError(ErrorPatternEntity(key = e.key, category = e.category, example = e.example, correction = e.correction, count = 1)) }
         if (dao.chunks().isEmpty()) dao.insertChunks(c.chunks.map { ChunkEntity(phrase = it.phrase, meaningKo = it.meaningKo, example = it.example, category = it.category, dueEpochDay = today) })
         if (dao.questions().isEmpty()) dao.insertQuestions(c.questions.map { QuestionEntity(topic = it.topic, text = it.text, type = it.type, hintKo = it.hintKo, source = it.source) })
@@ -248,9 +256,7 @@ class SeedLoader(private val context: Context, private val db: AppDatabase, priv
         val seed = readAsset("seed/user_scripts_2026.json")?.let { json.decodeFromString(SeedScripts.serializer(), it).scripts }.orEmpty()
         db.withTransaction {
             content?.let { c ->
-                val have = dao.stories().map { it.id }.toSet()
-                val missing = c.stories.filter { it.id !in have }
-                if (missing.isNotEmpty()) dao.insertStories(missing.map { StoryEntity(it.id, it.titleKo, it.summary, it.tags, it.reusableFor) })
+                dao.seedStories(c.stories.map { StoryEntity(it.id, it.titleKo, it.summary, it.tags, it.reusableFor) })
             }
             planStoryLinks(seed, dao.scripts()).forEach { dao.updateScript(it) }
         }

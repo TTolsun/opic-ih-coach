@@ -1,5 +1,6 @@
 package com.opicih.coach.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -389,6 +390,11 @@ data class StoryEntity(
     val commonAnswer: String? = null,
     /** Original sentences selected for replacement, one per line. */
     val sourcePassages: String? = null,
+    val whenKo: String? = null,
+    val eventKo: String? = null,
+    val resultKo: String? = null,
+    /** A deleted built-in story keeps only its id so seeding cannot recreate it. */
+    @ColumnInfo(defaultValue = "0") val deleted: Boolean = false,
 )
 
 @Entity(tableName = "questions", indices = [Index("topic")])
