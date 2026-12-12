@@ -12,6 +12,7 @@ enum class Focus(val titleKo: String, val detailKo: String, val priority: Int) {
     FREE("자유 발화·약점 보완", "스크립트 없이 답하고, 반복 오류와 약한 주제를 보완합니다.", 7),
     MOCK("실전 모의시험", "15문항 모의시험을 시간 안에 끝까지 진행하고 리포트를 확인합니다.", 9),
     LIGHT("취약 표현 복습·컨디션", "틀린 표현과 시작 문장만 가볍게 복습하고 일찍 쉽니다.", 8),
+    DIAGNOSTIC_PRACTICE("진단 후 다시 말하기", "최근 진단에서 고른 기준에 맞춰 같은 질문에 다시 답합니다.", 5),
     LONG_FREE("자유 발화 길이·연결성", "같은 질문을 4/3/2 방식으로 반복하며 길이와 연결을 늘립니다.", 5),
     LONG_UNEXPECTED("돌발 질문 대응", "AI/은행 질문으로 처음 보는 질문에 스토리 뱅크를 응용합니다.", 5),
     LONG_STRUCTURE("문장 구조 다양화", "비교·가정·관계사 문장을 넣어 같은 이야기를 다시 말합니다.", 5),
@@ -28,7 +29,14 @@ enum class Focus(val titleKo: String, val detailKo: String, val priority: Int) {
 enum class TaskType { MORNING, REVIEW, CORRECTION, SPEAK, FREE, ROLEPLAY, MOCK, IMPROVE }
 
 /** [mode] = PracticeMode name the Speaking screen should open with (null = keep the screen's default). */
-data class PlanTask(val type: TaskType, val title: String, val minutes: Int, val targetCount: Int = 1, val mode: String? = null)
+data class PlanTask(
+    val type: TaskType,
+    val title: String,
+    val minutes: Int,
+    val targetCount: Int = 1,
+    val mode: String? = null,
+    val diagnostic: DiagnosticFocus? = null,
+)
 
 data class DayPlan(
     val date: LocalDate,
@@ -110,10 +118,12 @@ object PlanGenerator {
         mockDoneThisSprint: Boolean,
         /** Measured weaknesses, most severe first (WeaknessAnalyzer). Empty = plan by schedule only. */
         weaknesses: List<Weakness> = emptyList(),
+        diagnostic: DiagnosticFocus? = null,
     ): DayPlan {
         val base = if (examDate == null || examType == null) {
             // No exam registered: the weakest competency picks the focus; without data, rotate as before.
-            val focus = WeaknessPlanner.longCycleFocus(weaknesses) ?: longCycle[today.toEpochDay().mod(longCycle.size)]
+            val focus = if (diagnostic != null) Focus.DIAGNOSTIC_PRACTICE
+                else WeaknessPlanner.longCycleFocus(weaknesses) ?: longCycle[today.toEpochDay().mod(longCycle.size)]
             DayPlan(today, "시험 미정", focus, tasksFor(focus, minutes, dueScripts), null)
         } else if (examType != ExamType.SAIL) {
             today(today, examDate, minutes, dueScripts, mockDoneThisSprint).copy(examType = examType)
@@ -122,7 +132,7 @@ object PlanGenerator {
             val focus = sailFocus(daysLeft)
             DayPlan(today, dLabel(today, examDate), focus, tasksFor(focus, minutes, dueScripts), ExamType.SAIL)
         }
-        return WeaknessPlanner.apply(base, weaknesses)
+        return WeaknessPlanner.apply(base, weaknesses, diagnostic)
     }
 
     fun sailFocus(daysLeft: Int): Focus = when {
@@ -149,6 +159,7 @@ object PlanGenerator {
             Focus.PAST_COMPARE -> listOf(PlanTask(TaskType.SPEAK, "과거 경험·비교 질문 Blind", rest, 3))
             Focus.ROLEPLAY -> listOf(PlanTask(TaskType.ROLEPLAY, "Role-play 3단 세트", rest * 2 / 3, 3), PlanTask(TaskType.FREE, "돌발 질문 1개", rest / 3, 1))
             Focus.FREE, Focus.LONG_FREE, Focus.LONG_UNEXPECTED, Focus.LONG_STRUCTURE -> listOf(PlanTask(TaskType.FREE, "자유 발화 (4/3/2)", rest, 3))
+            Focus.DIAGNOSTIC_PRACTICE -> listOf(PlanTask(TaskType.FREE, "진단 질문 다시 말하기", rest))
             Focus.MOCK -> if (minutes >= 45) listOf(PlanTask(TaskType.MOCK, "모의시험 15문항", 40)) else listOf(PlanTask(TaskType.MOCK, "미니 모의시험 7문항", rest))
             Focus.LIGHT -> listOf(PlanTask(TaskType.SPEAK, "자신 있는 답변 2개만 Blind", rest.coerceAtMost(15), 2))
             Focus.LONG_ERRORS -> listOf(PlanTask(TaskType.CORRECTION, "오류 노트 교정 말하기", rest, 3))

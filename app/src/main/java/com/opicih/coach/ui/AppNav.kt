@@ -61,6 +61,8 @@ import com.opicih.coach.ui.screens.ScriptEditScreen
 import com.opicih.coach.ui.screens.ScriptsScreen
 import com.opicih.coach.ui.screens.SettingsScreen
 import com.opicih.coach.ui.screens.SpeakingScreen
+import com.opicih.coach.learning.DiagnosticCriterion
+import com.opicih.coach.learning.DiagnosticPractice
 import java.time.LocalDate
 
 val LocalContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer not provided") }
@@ -75,8 +77,10 @@ private val tabs = listOf(
 )
 
 private const val SCRIPT_REVIEW = "scriptReview/{ids}/{index}/{mode}"
+private const val DIAGNOSTIC_PRACTICE = "diagnosticPractice/{id}/{criterion}"
 
 private val titles = mapOf(
+    DIAGNOSTIC_PRACTICE to "진단 후 연습",
     "sceneDrill/{scene}" to "질문 바꿔 말하기",
     SCRIPT_REVIEW to "내 대본 복습", "mockReport/{id}" to "모의시험 결과", "mockRestart/{count}" to "모의시험",
     "speakingHotel" to PracticeMode.HOTEL_ROLEPLAY.label, "frames" to "문장 틀",
@@ -90,6 +94,9 @@ private val titles = mapOf(
 @Composable
 fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
     val nav = rememberNavController()
+    fun practiceDiagnostic(practice: DiagnosticPractice) {
+        nav.navigate("diagnosticPractice/${practice.answerId}/${practice.criterion.name}") { launchSingleTop = true }
+    }
     fun recall(id: Long, question: String) {
         nav.navigate("recall?scriptId=$id&question=${android.net.Uri.encode(question)}")
     }
@@ -179,6 +186,7 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                     onDebrief = { date, registrationId -> nav.navigate("examDebrief/${date.toEpochDay()}/${registrationId ?: 0L}") },
                     onExams = { nav.navigate("exams") },
                     onDiagnostic = { nav.navigate("diagnostic") { launchSingleTop = true } },
+                    onDiagnosticPractice = ::practiceDiagnostic,
                     onSpeakingReview = { nav.navigate("review/$it") { launchSingleTop = true } },
                     onCorrection = { nav.navigate("speaking?correction=${android.net.Uri.encode(it)}") },
                     onSpeakMode = { m ->
@@ -281,7 +289,14 @@ fun AppNav(startRoute: String?, onRouteConsumed: () -> Unit) {
                 MockScreen(restartCount = e.arguments!!.getInt("count"))
             }
             composable("speakingHotel") { HotelRoleplayScreen() }
-            composable("diagnostic") { SpeakingDiagnosticScreen() }
+            composable("diagnostic") { SpeakingDiagnosticScreen(::practiceDiagnostic) }
+            composable(DIAGNOSTIC_PRACTICE, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                val args = requireNotNull(entry.arguments)
+                val practice = DiagnosticPractice(args.getLong("id"),
+                    DiagnosticCriterion.valueOf(requireNotNull(args.getString("criterion"))))
+                SpeakingScreen(null, PracticeMode.FREE, diagnostic = practice, nextLabel = "연습 마치기",
+                    onReviewNext = { nav.popBackStack() })
+            }
             composable("progress") { ProgressScreen(onNextExam = { nav.navigate("nextExam") }, onExams = { nav.navigate("exams") }) }
             composable("script/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
                 ScriptDetailScreen(

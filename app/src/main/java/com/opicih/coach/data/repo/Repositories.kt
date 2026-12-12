@@ -48,6 +48,7 @@ import com.opicih.coach.learning.MasteryRules
 import com.opicih.coach.learning.CorrectionExpressions
 import com.opicih.coach.learning.ScoreKind
 import com.opicih.coach.learning.SpeakingDiagnostic
+import com.opicih.coach.learning.DiagnosticPractice
 import com.opicih.coach.learning.SrsScheduler
 import com.opicih.coach.learning.MorningReviewRules
 import com.opicih.coach.learning.MorningRoutineBuilder
@@ -75,8 +76,10 @@ data class AttemptMetrics(
     val diagnostic: DiagnosticReport? = null,
     val guidedRetry: Boolean = false,
     val usedCorrection: String? = null,
+    val diagnosticPractice: DiagnosticPractice? = null,
 ) {
-    val usableForIndependentAssessment: Boolean get() = !guidedRetry && coaching?.usableForIndependentAssessment != false
+    val usableForIndependentAssessment: Boolean
+        get() = diagnosticPractice == null && !guidedRetry && coaching?.usableForIndependentAssessment != false
 
     companion object {
         fun from(attempt: PracticeAttemptEntity): AttemptMetrics? =
@@ -229,6 +232,7 @@ class PracticeRepository(private val db: AppDatabase) {
         val speakingReviewId: Long? = null,
         val missionQuestion: String? = null,
         val guidedRetry: Boolean = false,
+        val diagnosticPractice: DiagnosticPractice? = null,
         val correctionExpressions: List<String> = emptyList(),
     )
 
@@ -438,6 +442,7 @@ class PracticeRepository(private val db: AppDatabase) {
                 transfer = transfer,
                 hotelStage = req.hotelStage,
                 guidedRetry = req.guidedRetry,
+                diagnosticPractice = req.diagnosticPractice,
                 usedCorrection = CorrectionExpressions.matched(req.correctionExpressions, text),
             )
             val speechMs = req.pauses?.speechMs ?: 0L

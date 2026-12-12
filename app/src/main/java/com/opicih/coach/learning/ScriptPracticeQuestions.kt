@@ -19,6 +19,7 @@ data class QuestionItem(
     val reviewId: Long? = null,
     val missionQuestion: String? = null,
     val recallScript: ScriptEntity? = null,
+    val diagnosticPractice: DiagnosticPractice? = null,
 )
 
 private data class Variation(val instruction: String, val tense: String? = null, val question: String? = null)

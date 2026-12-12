@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.opicih.coach.learning.StoryMap
+import com.opicih.coach.learning.DiagnosticPractice
 import com.opicih.coach.ui.LocalContainer
 import com.opicih.coach.analysis.TextNormalizer
 import com.opicih.coach.data.db.PracticeMode
@@ -110,13 +111,14 @@ fun SpeakingScreen(
     onOpenFrames: () -> Unit = {},
     onHotelRoleplay: () -> Unit = {},
     onDiagnostic: () -> Unit = {},
+    diagnostic: DiagnosticPractice? = null,
 ) {
     val container = LocalContainer.current
     val expressions = remember(correction) { CorrectionExpressions.from(correction.orEmpty()) }
     val vm: SpeakingViewModel = viewModel { SpeakingViewModel(container, container.newSpeakingCapture(), expressions) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(scriptId, mode, reviewId, recall, prompt) { vm.configure(scriptId, mode, reviewId, recall, prompt) }
+    LaunchedEffect(scriptId, mode, reviewId, recall, prompt, diagnostic) { vm.configure(scriptId, mode, reviewId, recall, prompt, diagnostic) }
 
     // Stop the mic when the app goes to background (call, home button, screen off).
     val owner = LocalLifecycleOwner.current
@@ -161,7 +163,7 @@ fun SpeakingScreen(
                 else -> "이 표현을 넣어 답하세요."
             })
         }
-        else if (!recall) TextButton(onClick = { chooseMode = !chooseMode },
+        else if (!recall && diagnostic == null) TextButton(onClick = { chooseMode = !chooseMode },
             enabled = ui.phase == Phase.IDLE || ui.phase == Phase.RESULT) {
             Text(if (chooseMode) "연습 방식 접기" else "${PracticeModes.of(ui.mode).label} · 방식 변경")
         }
@@ -196,8 +198,10 @@ fun SpeakingScreen(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(q.topic, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                SourceTag(QuestionType.of(q.type).label)
-                SourceTag(q.sourceLabel)
+                if (q.diagnosticPractice == null) {
+                    SourceTag(QuestionType.of(q.type).label)
+                    SourceTag(q.sourceLabel)
+                }
             }
             Spacer(Modifier.height(10.dp))
             // Recall/apply stages copy exam conditions: the exam asks by audio only, so the text stays hidden
@@ -230,7 +234,7 @@ fun SpeakingScreen(
                 Spacer(Modifier.weight(1f))
                 if (ui.mode.usesScript && reviewPosition == null) IconButton(onClick = { showPicker = true }) { Icon(Icons.Filled.List, "스크립트 선택") }
                 // After a result the panel below has a labeled "다음 질문" button; the icon would repeat it.
-                if (ui.phase != Phase.RESULT && reviewPosition == null) IconButton(onClick = { vm.next() }) { Icon(Icons.Filled.SkipNext, "다음 질문") }
+                if (ui.phase != Phase.RESULT && reviewPosition == null && diagnostic == null) IconButton(onClick = { vm.next() }) { Icon(Icons.Filled.SkipNext, "다음 질문") }
             }
             if (reviewPosition == null && !examLike && ui.phase == Phase.IDLE) q.script?.let { source -> StoryReuseQuestions(source, onQuestion = { onQuestion(source.id, it) }) }
         }

@@ -10,6 +10,7 @@ import com.opicih.coach.data.db.PracticeAttemptEntity
 import com.opicih.coach.data.db.PracticeMode
 import com.opicih.coach.data.db.QuestionType
 import com.opicih.coach.data.prefs.CaptureMode
+import com.opicih.coach.data.prefs.LearnerProfile
 import com.opicih.coach.data.repo.PracticeRepository
 import com.opicih.coach.learning.DiagnosticQuestion
 import com.opicih.coach.learning.DiagnosticSession
@@ -29,7 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class DiagnosticData(val sessions: List<DiagnosticSession>, val exposed: List<String>) {
+internal data class DiagnosticData(val sessions: List<DiagnosticSession>, val exposed: List<String>, val profile: LearnerProfile) {
     fun nextQuestions(session: DiagnosticSession? = null) = SpeakingDiagnostic.remaining(session?.answers?.keys.orEmpty(), exposed)
 }
 
@@ -51,8 +52,8 @@ internal class SpeakingDiagnosticViewModel(app: Application, private val savedSt
 
     val selectedId = savedState.getStateFlow<Long?>("diagnosticSessionId", null)
     val operation = MutableStateFlow(DiagnosticOperation())
-    val data = combine(c.dao.diagnosticAttemptsFlow(), c.dao.scriptsFlow()) { attempts, scripts ->
-        DiagnosticData(DiagnosticSession.from(attempts), attempts.map { it.questionText } + scripts.map { it.question })
+    val data = combine(c.dao.diagnosticAttemptsFlow(), c.dao.scriptsFlow(), c.settings.flow) { attempts, scripts, settings ->
+        DiagnosticData(DiagnosticSession.from(attempts), attempts.map { it.questionText } + scripts.map { it.question }, settings.profile)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun start() {

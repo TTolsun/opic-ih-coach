@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.opicih.coach.App
 import com.opicih.coach.learning.PlanGenerator
+import com.opicih.coach.learning.WeaknessAnalyzer
 import java.time.LocalDate
 
 class AlarmReceiver : BroadcastReceiver() {
@@ -40,10 +41,12 @@ class AlarmReceiver : BroadcastReceiver() {
                     val due = app.container.dao.scripts().count { it.dueEpochDay <= today.toEpochDay() }
                     val focus = app.container.exams.focus()
                     val dao = app.container.dao
-                    val weak = com.opicih.coach.learning.WeaknessAnalyzer.analyze(
-                        dao.attempts(), dao.errors(), com.opicih.coach.learning.conversationReports(dao.trainingSessions()), System.currentTimeMillis(),
+                    val attempts = dao.attempts()
+                    val diagnostic = WeaknessAnalyzer.diagnosticFocus(attempts, s.profile)
+                    val weak = WeaknessAnalyzer.analyze(
+                        attempts, dao.errors(), com.opicih.coach.learning.conversationReports(dao.trainingSessions()), System.currentTimeMillis(),
                     )
-                    val plan = PlanGenerator.forExam(today, focus?.type, focus?.date, s.studyLevel.minutes, due, false, weak)
+                    val plan = PlanGenerator.forExam(today, focus?.type, focus?.date, s.studyLevel.minutes, due, false, weak, diagnostic)
                     val mission = "${plan.focus.titleKo} · 약 ${plan.totalMinutes}분\n아침 표현 5분부터 시작하세요. 복습할 스크립트 ${due}개"
                     Notifications.showMorning(context, plan.dLabel, mission, s.alarmSound, s.alarmVibrate)
                     // Re-arm for tomorrow (alarms are one-shot).

@@ -3,6 +3,9 @@ package com.opicih.coach.learning
 import com.opicih.coach.data.db.ErrorPatternEntity
 import com.opicih.coach.data.db.PracticeAttemptEntity
 import com.opicih.coach.data.db.QuestionType
+import com.opicih.coach.data.db.PracticeMode
+import com.opicih.coach.data.prefs.LearnerGrade
+import com.opicih.coach.data.prefs.LearnerProfile
 import com.opicih.coach.data.repo.AttemptMetrics
 
 /**
@@ -32,6 +35,24 @@ data class Weakness(val competency: SharedSpeakingCompetency, val evidence: Stri
  * All numbers come from device speech recognition and pause detection; they are learning signals, not scores.
  */
 object WeaknessAnalyzer {
+    fun diagnosticFocus(attempts: List<PracticeAttemptEntity>, profile: LearnerProfile): DiagnosticFocus? {
+        val session = DiagnosticSession.from(attempts.filter { it.mode == PracticeMode.DIAGNOSTIC.name })
+            .firstOrNull { it.complete } ?: return null
+        return diagnosticFocus(session, profile)
+    }
+
+    internal fun diagnosticFocus(session: DiagnosticSession, profile: LearnerProfile): DiagnosticFocus? {
+        if (!session.complete) return null
+        val gaps = SpeakingDiagnostic.types.flatMap { DiagnosticFocus.observations(session.answers.getValue(it)) }
+        // Prefer missing skills, then repeated evidence. Break ties using the next learning step.
+        val counts = gaps.groupingBy { it.criterion }.eachCount()
+        val nearTarget = minOf(profile.current.next(), profile.target)
+        val order = if (nearTarget <= LearnerGrade.IM2) DiagnosticCriterion.entries.toList()
+            else listOf(DiagnosticCriterion.TIME, DiagnosticCriterion.CONNECTION, DiagnosticCriterion.TASK, DiagnosticCriterion.DELIVERY)
+        return gaps.minWithOrNull(compareBy<DiagnosticFocus> { it.status != DiagnosticStatus.NOT_OBSERVED }
+            .thenByDescending { counts.getValue(it.criterion) }.thenBy { order.indexOf(it.criterion) })
+    }
+
     const val MIN_SAMPLES = 3
     // 외운 스크립트를 암송하는 모드(Blind 등)는 즉석 말하기 약점의 근거로 쓰지 않습니다.
     private val FREE_MODES = ScoreKind.READINESS_MODES
@@ -114,8 +135,8 @@ object WeaknessPlanner {
     /** Exam-day and day-before plans stay light: no weakness drills there. */
     private val keepAsIs = setOf(Focus.SAIL_WARMUP, Focus.SAIL_LIGHT, Focus.LIGHT, Focus.MOCK, Focus.SAIL_MOCK)
 
-    fun apply(plan: DayPlan, weaknesses: List<Weakness>): DayPlan {
-        val top = weaknesses.firstOrNull() ?: return plan
+    fun apply(plan: DayPlan, weaknesses: List<Weakness>, diagnostic: DiagnosticFocus? = null): DayPlan {
+        if (weaknesses.isEmpty() && diagnostic == null) return plan
         if (plan.focus in keepAsIs) return plan
         // Retarget the generic weak-point slot if the plan has one, otherwise the last speaking task.
         val idx = plan.tasks.indexOfFirst { it.title.contains("취약") || it.title.contains("교정") }
@@ -123,6 +144,13 @@ object WeaknessPlanner {
             ?: plan.tasks.indexOfLast { it.type == TaskType.FREE || it.type == TaskType.SPEAK }
         if (idx < 0) return plan
         val t = plan.tasks[idx]
+        if (diagnostic != null) {
+            val tasks = plan.tasks.toMutableList()
+            tasks[idx] = t.copy(type = TaskType.FREE, title = diagnostic.criterion.label, targetCount = 1,
+                mode = PracticeMode.FREE.name, diagnostic = diagnostic)
+            return plan.copy(tasks = tasks)
+        }
+        val top = weaknesses.first()
         val c = top.competency
         val type = if (c == SharedSpeakingCompetency.GRAMMAR) TaskType.CORRECTION else TaskType.FREE
         val tasks = plan.tasks.toMutableList().also { it[idx] = t.copy(type = type, title = c.practiceTitle, mode = c.practiceMode) }
